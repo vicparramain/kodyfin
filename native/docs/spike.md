@@ -4771,6 +4771,38 @@ The user's decisions that evening:
   Ver tráiler last; Reparto and Más como esta side by side at its foot; Down, a series' seasons and episodes or a
   film's saga. Persona: the photo, the name, the bio with Leer más, «‹ Volver a …», filter chips with counts and the
   posters, Jellyfin's first. Long labels never overflow (the shots ficha-desborde, serie-desborde, persona-desborde).
+- **The player, its panels and Panel rápido as Vesper Home's** (player/VideoGlass.kt and the player's files,
+  quick/QuickPanel.kt, ui/Jugar.kt's pause, ui/Reminder.kt over the video, trailer/; native/docs/look.md §2, §5 to
+  §7, §9; the user, 13 December: «el panel de ajustes rápido y los paneles en reproductor tampoco están tematizados
+  como vesper home»):
+  - every panel over the video (Audio y subtítulos with its Temporizador, Sincronización and Buscar subtítulos;
+    Episodios and its seasons; Capítulos; Información with Versión and Detalles técnicos; Reparto; ¿Quién es este?;
+    Buscar una escena; En directo's Audio y subtítulos) lies on a floating card of glass at the screen's right, 72
+    from its edges and in its middle, 820 wide and as tall as its list up to 936. Over the video the glass is the
+    theme's tint at 64 %, translucent (no blur reaches the video), the picture dimmed evenly around it. The card
+    grows in from 94 % as it fades in (240 ms, decelerating) and fades out a little smaller; with Menos animaciones
+    it only fades. A page inside it (Temporizador, Versión) eases the card to its height. A list longer than the
+    card scrolls inside it and fades into the card's edge where more of it lies past (Vesper Home's fading
+    edges), the focused row kept clear of the fade;
+  - the rows are Vesper Home's settings rows: 66 high (88 with a line), names at 24, lines at 20, values at 21,
+    headings in the accent's tracked capitals at 21; the focused row takes the light glass in the bright ring, 2.5 %
+    larger, its words staying light; the choice in use carries the accent's tick. The soundbar's switches are
+    Vesper Home's;
+  - the controls: 128 margins, the clock in a capsule of the top bar's glass, every pill 68 high: play and pause
+    round, Audio y subtítulos, Episodios, Capítulos and Información with words, Reparto and ¿Qué me he perdido?
+    round with their name under them while focused, Siguiente episodio with words; the bar's part names at 20;
+    Saltar intro, Ver la intro and Ponme al día's offer as glass pills;
+  - the next episode's card and a reminder over the video: 800 by 224 on the same translucent glass, their
+    buttons 68 high; the pause screen's eyebrow in the accent and its keys in a capsule; the end panel's ratings
+    round at 68; Ponme al día's buttons 68 high; the trailer's eyebrow, clock and keys as the player's;
+  - En directo's list: a tall card of the same glass at the left, its filter pill, a 56 px heart on each row, the
+    help at its foot; its strip on glass;
+  - Juegos' pause: the same card over the frozen frame, frosted (a still picture), its keys in Vesper Home's hint;
+  - Panel rápido: the same card over everything, the screen dimmed evenly; its tiles a faint fill in a hairline at
+    rest and the light glass in the ring focused (2.5 %, the words staying light); the volume's bar in the accent;
+    the keys at its foot in Vesper Home's hint; Bluetooth's list crossfades in the tiles' place as the card takes
+    its height. Sonido's last line and Imagen's two lines are whole;
+  - nothing over the video is under 20 px; the subtitles stay in Inter Medium.
 
 What to see on the TV, in order:
 1. Ajustes › Pantalla y aspecto: the eight themes; choose Ember, then Mono again: every screen follows at once.
@@ -4797,6 +4829,21 @@ What to see on the TV, in order:
 11. Ajustes › Acerca de: the evening star before «Vesper», in Manrope; the credits name Manrope alone.
 12. Ajustes › Salvapantallas › Ver ahora, scene by scene: the clock and the captions on glass in the theme's tint,
     Cielo Vesper's clock in Manrope, the mark bottom right.
+13. A film, the controls: every pill 68 high between the margins, the clock in its capsule; Right to Reparto and
+    ¿Qué me he perdido?: each name shows under its round pill.
+14. Audio y subtítulos: the card at the right, the video through it and around it; Down along the rows (the light
+    glass and ring, the words light); Más › Temporizador: the card eases to its height; Back; Sincronización with
+    the video playing beside it.
+15. Episodios (a season's pill), Capítulos, Información (Versión, Detalles técnicos), Reparto: the same card, long
+    lists scrolling inside it and fading into its edge where more lies past, nothing cut at the screen's foot.
+16. The pause screen; the next episode's card as the credits begin (Ver ahora, Ver créditos); the end panel's
+    ratings.
+17. En directo: Up opens the list's card at the left, Right reaches a heart; Right with the list closed opens Audio
+    y subtítulos.
+18. Juegos: Back during a game, the pause's card over the frozen frame, frosted; Cargar partida.
+19. Panel rápido: the card at the right in every theme; Left and Right on Sonido; Bluetooth's list and Back to its
+    tile.
+20. Ajustes › Inicio › Menos animaciones on: a panel and Panel rápido only fade in, nothing grows with the focus.
 
 ## Limits worth knowing
 
