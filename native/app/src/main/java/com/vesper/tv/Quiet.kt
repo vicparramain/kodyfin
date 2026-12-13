@@ -21,6 +21,9 @@ object Quiet {
         lastKey = SystemClock.uptimeMillis()
     }
 
+    /** When the last key came (SystemClock.uptimeMillis): Inicio's atmosphere draws less for a moment after one. */
+    val lastKeyAt: Long get() = lastKey
+
     fun now(): Boolean = !playing && SystemClock.uptimeMillis() - lastKey >= QUIET_FOR_MS
 
     /** Until nobody has pressed a key for a while and nothing plays, looking once a second. */

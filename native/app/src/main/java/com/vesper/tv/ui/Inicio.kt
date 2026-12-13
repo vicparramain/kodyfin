@@ -1103,6 +1103,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
             shade?.let { ScreenLayer(it) }
             ScreenLayer(remember { shelvesScrim() }) { shelvesShown }
         }
+        // Vesper Home's atmosphere (Ajustes › Pantalla y aspecto) over the artwork, under the words, the dock and the shelves:
+        // out of sight under a card's menu, and drawing less while the spotlight changes title (ui/look/AtmosphereLayer.kt)
+        com.vesper.tv.ui.look.AtmosphereLayer(hidden = menuShown, stir = subject?.id)
         // The spotlight's words: the carousel's pick at the top, the focused card's over the open shelves, smaller and higher;
         // a title's with its plot (an episode's its own), as before the redo (the household, 13 December 2026)
         val spot: SpotText? = when {

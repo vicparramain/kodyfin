@@ -120,6 +120,25 @@ class Suite : ShotTest() {
     @Test
     fun capsula() = play(Screens.named("capsula"), "shot:fondos")
 
+    /**
+     * Inicio's atmospheres (Ajustes › Pantalla y aspecto's Ambiente), a still frame of each over the spotlight and the dock:
+     * rain, snow (the dock's frosted top), a storm, the fireside's embers, the cinema's specks, autumn's leaves, New Year's
+     * sparks and cherry blossom; the blossom over the open shelves; gone under a card's menu, back as it closes.
+     */
+    @Test
+    fun inicioAmbiente() = play(Screens.named("inicio-ambiente"), "shot:lluvia menu shot:nieve menu shot:tormenta " +
+        "menu shot:chimenea menu shot:cine menu shot:otono menu shot:ano-nuevo menu shot:cerezo down shot:estantes " +
+        "hold shot:menu back shot:menu-vuelta")
+
+    /**
+     * Ajustes › Pantalla y aspecto down to Ambiente: Según el tiempo chosen (the household's default), what it draws now said
+     * in the bar (rain), then Días especiales (what today draws); OK on Navidad chooses it, the bar confirming; down to Otoño.
+     * The way there is the same in every theme: up to the themes' first line, along to its end, down to Ambiente's.
+     */
+    @Test
+    fun ajustesAmbiente() = play(Screens.named("ajustes-ambiente"), "down*5 right up right*3 down*2 left*2 shot:tiempo " +
+        "right shot:especiales right ok shot:navidad down shot:otono")
+
     /** Inicio's time and weather, Panel rápido's way in: alone on the capsule, Up from Más info reaches them, Down goes back. */
     @Test
     fun inicioPanel() = play(Screens.named("inicio"), "wait:3s up up shot:reloj down shot:abajo")

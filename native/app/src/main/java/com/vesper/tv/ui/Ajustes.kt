@@ -485,7 +485,8 @@ private fun badges(): Map<Section, String?> {
 
 /**
  * Pantalla y aspecto (Vesper Home's Look & theme): its eight themes four to a row, the one in use ringed in its colour; OK
- * chooses and the whole of Vesper turns at once, the bar saying so. Under them, what the focused theme's colour marks.
+ * chooses and the whole of Vesper turns at once, the bar saying so. Under them, what the focused theme's colour marks; last,
+ * Ambiente, the atmosphere over Inicio's artwork ([AtmosphereChoice]).
  */
 @Composable
 private fun AspectPanel(onLook: (Look) -> Unit, first: FocusRequester) {
@@ -494,9 +495,10 @@ private fun AspectPanel(onLook: (Look) -> Unit, first: FocusRequester) {
     val context = LocalContext.current
     var previewed by remember { mutableStateOf<Theme?>(null) }
     val hint = stringResource(R.string.settings_hint_theme)
-    PaneList(Modifier.onFocusChanged { if (!it.hasFocus) previewed = null }) {
+    PaneList {
         PaneSection(stringResource(R.string.theme_label), look.theme.title, first = true, grid = true)
-        PaneGrid(Theme.entries, 4) { _, theme ->
+        // The preview ends as the focus leaves the themes: down to Ambiente, as back to the sections
+        PaneGrid(Theme.entries, 4, Modifier.onFocusChanged { if (!it.hasFocus) previewed = null }) { _, theme ->
             ThemeSwatch(theme, selected = theme == look.theme,
                 onClick = {
                     if (theme != look.theme) onLook(Look(theme))
@@ -510,6 +512,8 @@ private fun AspectPanel(onLook: (Look) -> Unit, first: FocusRequester) {
         }
         PaneSection(stringResource(R.string.settings_look_marks), (previewed ?: look.theme).title, grid = true)
         AccentCard(previewed ?: look.theme)
+        // Ambiente: Vesper Home's atmosphere over Inicio's artwork, its eight choices four to a line (ui/AjustesAmbiente.kt)
+        AtmosphereChoice()
     }
 }
 
