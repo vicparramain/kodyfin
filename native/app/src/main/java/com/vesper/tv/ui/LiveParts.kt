@@ -6,8 +6,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -71,15 +68,11 @@ import com.vesper.tv.live.Programme
 import com.vesper.tv.live.Rakuten
 import com.vesper.tv.live.Samsung
 import com.vesper.tv.ui.look.Baked
-import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Frost
-import com.vesper.tv.ui.look.Icon
-import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.Fonts
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.manrope
-import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -259,15 +252,16 @@ private fun LibraryWord(word: String, max: Int, modifier: Modifier = Modifier) {
  * The canvas of En directo, its guide and Inicio's Ahora en directo: what is on, faded in over the last one once it has
  * loaded, else the channel's tone, 1920 x [height]. Each layer's alpha goes to its own draw (ModulateAlpha), as Inicio's
  * HeroBackdrop; and as it, the page's glass takes its frost from the same picture ([LocalFrost]), the tone's own where
- * there is none.
+ * there is none. [start], the picture on the screen as the page opened: the first one fades in over it, never over the
+ * bare ground (look.md: HeroBackdrop's start).
  */
 @Composable
-internal fun LiveBackdrop(art: String?, tone: Int, height: Int) {
+internal fun LiveBackdrop(art: String?, tone: Int, height: Int, start: ImageBitmap? = null) {
     val context = LocalPlatformContext.current
     val scale = LocalDensity.current.density
     val frost = LocalFrost.current
     var under by remember { mutableStateOf<ImageBitmap?>(null) }
-    var over by remember { mutableStateOf<ImageBitmap?>(null) }
+    var over by remember { mutableStateOf(start) }
     val fade = remember { Animatable(1f) }
     LaunchedEffect(art, tone) {
         val url = art?.takeIf { Tuning.on("pictures") }?.let { artAt(it, 1920, 1080) }
@@ -306,28 +300,6 @@ internal fun LiveBackdrop(art: String?, tone: Int, height: Int) {
                     alpha = fade.value
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 })
-        }
-    }
-}
-
-/**
- * Where En directo or its guide has nothing to show (the channels still being made, or none yet): a sentence on glass
- * where the channels come, as Mi lista's (look.md, rule 11), [note] under it.
- */
-@Composable
-internal fun LiveSentence(text: String, note: String? = null, modifier: Modifier = Modifier) {
-    Row(modifier
-        .widthIn(max = 1100.dp)
-        .drawBehind { rimmed(Color(0x14FFFFFF), 32.dp.toPx(), Color(0x24FFFFFF), 1.6.dp.toPx()) }
-        .padding(horizontal = 40.dp, vertical = 34.dp), verticalAlignment = Alignment.Top) {
-        Icon(Icons.live, Cinema.text.copy(alpha = .8f), 32.dp, Modifier.padding(top = 2.dp))
-        Spacer(Modifier.width(24.dp))
-        Column {
-            BasicText(text, style = manrope(30, 700, Cinema.text, line = 38))
-            note?.let {
-                Spacer(Modifier.height(12.dp))
-                BasicText(it, style = manrope(24, 500, Cinema.text.copy(alpha = .78f), line = 34))
-            }
         }
     }
 }

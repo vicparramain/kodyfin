@@ -1,7 +1,6 @@
 package com.vesper.tv.ui
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -68,12 +67,15 @@ import com.vesper.tv.live.Schedule
 import com.vesper.tv.ui.look.ActionPill
 import com.vesper.tv.ui.look.ArtUnder
 import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.EmptyState
 import com.vesper.tv.ui.look.SelectChip
 import com.vesper.tv.ui.look.Home
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
+import com.vesper.tv.ui.look.LocalFrost
 import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.ScreenLayer
 import com.vesper.tv.ui.look.homeShade
 import com.vesper.tv.ui.look.nudge
@@ -107,7 +109,7 @@ private const val ROW_H = Home.HEADING_H + Home.ROW_TOP + Cinema.TILE_H + 2 * Ci
 /** The rows composed round the focused one: the one above (fading out as the focus leaves it) and two below. */
 private const val ROWS_ABOVE = 1
 private const val ROWS_BELOW = 2
-/** The empty page's sentence, where the rows come, and the loading mark under it. */
+/** The empty page's message, where the rows come, and the loading mark under it. */
 private const val SENTENCE_Y = Home.SHELVES_TOP
 
 /** Where Directo's focus is: the top bar's round buttons, the spotlight's actions, the groups' chips or a row of channels. */
@@ -164,6 +166,7 @@ fun DirectoScreen(onWatch: (Channel) -> Unit, onGuide: (Channel?) -> Unit, onPla
  * then the rows, Inicio's own shelves of channels (Ahora en directo's cards: what is on with the channel's mark, its
  * progress). Up and Down go between them by hand, as Compose's search would skip the rows faded away above the focus; each
  * row's heading lands on one line in one glide ([Landing]); Left and Right stop at a row's ends with Vesper Home's nudge.
+ * Back goes to the first channel of the first row, the rows back at their top, and from there out ([backOnRows]).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -264,6 +267,24 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
         }
     }
 
+    /** Whether the focus is on the first channel of the first row: Back from there leaves. */
+    fun atStart(): Boolean = zone == Zone.ROWS && focusedRow == 0 && rows.firstOrNull()?.let { rowFocus[it.first]?.atHome } != false
+
+    /** Back: the focus to the first row's first channel, the rows back at their top; false with no rows. */
+    fun toStart(): Boolean {
+        val first = rows.firstOrNull()?.first ?: return false
+        // The first row is composed while the focus is at most a row under it; further, only from the next frame on
+        val near = focusedRow <= ROWS_ABOVE
+        land(0)
+        zone = Zone.ROWS
+        focusedGroup = first
+        if (!near || rowFocus[first]?.home() != true) scope.launch {
+            awaitFrame()
+            rowFocus[first]?.home()
+        }
+        return true
+    }
+
     // The focus is always somewhere here while Directo is on top: on the page until it has channels, then on the first
     // card; back where it was as the guide or the player over it closes
     LaunchedEffect(holding, onRoot, covered, rows) {
@@ -285,16 +306,22 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
     val rested = restedChannel ?: focusedChannel
     val subject = rested?.let { wanted -> channels.firstOrNull { it.key == wanted.key } } ?: rows.firstOrNull()?.second?.firstOrNull()
     val subjectOn = subject?.let { Schedule.now(guide[it.key], now) }
+    // Vesper Home's fade in the theme's ground, baked once a theme: the page draws once it is there, never a frame without
+    // it (a first frame brighter than the rest); a theme changed keeps the last until the new one is made
+    val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
+    // A page never opens over the bare ground: the first channel's picture fades in over the one on the screen
+    val frost = LocalFrost.current
+    val startArt = remember { if (subject != null) frost?.art else null }
 
     Box(Modifier
         .fillMaxSize()
-        .drawWithContent { if (!covered) drawContent() }
+        .drawWithContent { if (!covered && shade != null) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (event.key) {
                 Key.Back -> {
-                    onBack()
+                    backOnRows(atStart(), ::toStart, onBack)
                     true
                 }
                 Key.DirectionUp -> {
@@ -317,16 +344,15 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
     ) {
         // The canvas: what is on the channel the focus rests on, full screen, else its tone; with no channel yet, what lay
         // under the page, dimmed as under Mi lista, fading away as the first channel comes
-        val bare by animateFloatAsState(if (subject == null) 1f else 0f, tween(300), label = "under")
+        val bare by animateFloatAsState(if (subject == null) 1f else 0f, Motion.fade(), label = "under")
         if (bare > 0f) {
             Box(Modifier.fillMaxSize().graphicsLayer {
                 alpha = bare
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }) { ArtUnder(SHEET_DIM) }
         }
-        if (subject != null) LiveBackdrop(subjectOn?.art, subject.tone, 1080)
-        // Vesper Home's fade in the theme's ground, baked once a theme, and the open shelves' darker scrim
-        val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
+        if (subject != null) LiveBackdrop(subjectOn?.art, subject.tone, 1080, start = startArt)
+        // Vesper Home's fade in the theme's ground, and the open shelves' darker scrim
         shade?.let { ScreenLayer(it) }
         ScreenLayer(remember { shelvesScrim() })
 
@@ -376,10 +402,13 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
 
         when {
             rows.isNotEmpty() -> Unit
-            // The first lineup on its way: the sentence says so over the loading mark, where the rows come
-            settled && !preparing -> LiveSentence(stringResource(R.string.live_none), modifier = Modifier.offset(GUTTER.dp, SENTENCE_Y.dp))
+            // No channels, or the first lineup on its way: the kit's message says so where the rows come, over the
+            // loading mark while they are being made
+            settled && !preparing -> EmptyState(stringResource(R.string.live_none), Modifier.offset(GUTTER.dp, SENTENCE_Y.dp),
+                icon = Icons.live)
             else -> {
-                if (preparing) LiveSentence(stringResource(R.string.live_preparing), modifier = Modifier.offset(GUTTER.dp, SENTENCE_Y.dp))
+                if (preparing) EmptyState(stringResource(R.string.live_preparing), Modifier.offset(GUTTER.dp, SENTENCE_Y.dp),
+                    icon = Icons.live)
                 LoadingMark(true, Modifier.offset(GUTTER.dp, (SENTENCE_Y + 140).dp).size(ROW_SPAN.dp, (1080 - SENTENCE_Y - 140).dp))
             }
         }
