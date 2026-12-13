@@ -134,7 +134,9 @@ title's page, under its facts, the begun bar (`BegunBar`, 260 x 6).
 - A button never covers its neighbour when it grows. Buttons in one row are the same height.
 - A choice among a few (a season, a filter, a group of channels, a tab, an order) is a chip of 52 (`SelectChip`): the
   chosen one lighter, never ringed in the accent (a second ring read as a second focus in Mono); the focus is the
-  focus glass and ring.
+  focus glass and ring. A chip that opens a list rather than choosing (Ordenar, Género) ends in a chevron, and may
+  carry an icon before its words.
+- Words on a picture («Estás aquí», Próximamente, 4K) are one chip (`ArtChip`).
 
 ## 6. Glass
 
@@ -214,7 +216,14 @@ Empty, loading, first-run and error states look intended:
 - a sentence on glass where nothing is (`EmptyState`), never a blank: what is so, and a line on what to do or what
   comes, in the household's words, never a computer's command;
 - where the content would start (at the gutter, under the place's title), never at mid-screen;
-- a part that fails (a season's episodes, a page) says so where it would be, never leaves a hole.
+- a part that fails (a season's episodes, a page) says so where it would be, never leaves a hole;
+- a place with nothing to show keeps its name at the top (`PlaceTitle`, as the grids), its sentence where its content
+  would start;
+- an empty state's title has no stop, its line is a sentence with one; one pair of words wherever Jellyfin is missing
+  (`no_jellyfin`, where to connect it) and one «Prueba otra vez dentro de un momento» wherever something failed.
+
+A list its panel cuts (the player's panels, Música's, Ajustes' rail, Episodios' chips) fades into the cut edge
+(`fadingEdges`): a row or a group's name the edge cuts reads as more to come, never as something broken.
 
 ## 12. Themes
 

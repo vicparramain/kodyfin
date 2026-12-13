@@ -5058,7 +5058,8 @@ pequeños fallos». What they named, and what changed:
   300 ms, then each part popped in as Jellyfin answered. Now the page's artwork fades in over the picture that was on the
   screen (`HeroBackdrop`'s `start`, from the page's frost: from Inicio's own picture, nothing changes), its shade comes in
   at once (240 ms), and its words come once Jellyfin has answered, 450 ms at most (`OPEN_WAIT_MS`), in one move: a fade
-  of 320 ms as they rise 24 px into place (`DetailsPageFrame`; Menos animaciones: the fade alone). The row under the
+  of 320 ms as they rise 24 px into place (`DetailsPageFrame`; Menos animaciones: the fade alone). The coherence pass
+  (below) made it one fade of the whole page, nothing rising. The row under the
   pills, the director's pill and Próximamente's line fade in where they stand if they come later. Until the page shows,
   OK picks nothing on it (a second OK from the card would have played the title unseen).
 - **Borrar todo** («en las búsquedas ha desaparecido el borrar todo»): since Buscar became Vesper Home's it was the
@@ -5081,7 +5082,7 @@ What to see on the TV, in order:
 1. Inicio, Down into the shelves: the artwork dims behind the spotlight's plot and the rows; every word reads.
 2. The second shelf, Top 10: its large glass figures before the posters; Right along it: the row settles with the
    figure at the edge, the focused figure brighter; the 10 whole.
-3. A film's card, OK: the screen dims at once, the page's words rise into place in one move, nothing popping in after;
+3. A film's card, OK: the screen dims at once, the page comes in one fade (the coherence pass), nothing popping in after;
    NOTA, at the top right, reads over a bright sky.
 4. A series' page: Episodios under the pills; Down past the episodes: Reparto, then Más como esta.
 5. Directo: the title, the chips and the rows readable over a bright programme's picture.
@@ -5483,6 +5484,82 @@ What to see on the TV, in order:
 8. Mi lista: its posters as Buscar's.
 9. Películas › Todas: five posters a row between the margins; Ordenar › Título: five beside the letters.
 10. A title without a picture in a grid or in Buscar: its made cover's name whole on it.
+
+## The coherence pass: one system on every screen (13 December 2026: built, not yet seen on the TV)
+
+After the afternoon's list the household asked for the rest at once: «usa todo lo recomendado, componentiza y
+estandariza y haz que la app sea perfecta y coherente». An audit of every screen in code and in the PC shots found the
+same thing done many ways (each screen its own fades, headings, chips, empty states, key lines and words) and the
+household's rule for rows (29 November) lost on several screens. One system now, written in look.md (its pieces, Type's
+roles, rule 9's motions), and every screen on it:
+- **One set of motions** (`Motion`, ui/look/Motion.kt; look.md, rule 9): the focus 160 ms; a fade 240 ms; a move of the
+  screen (row to row, a page to its next part, a row back to its start) 260 ms, fast then settling; the artwork's
+  crossfade 300 ms; zooms .06 for cards and round buttons, .04 for text pills and chips, .025 for rows. Every screen's
+  own durations, easings and springs are gone (Inicio, the pages, Landing's lists, the grids, Mi lista, Juegos, Todas
+  las apps, Ajustes, the dialogs, the wizard, the capsule, Directo's picture).
+- **Pages fade, never rise** (`PageHost`, MainActivity): a page comes in as a fade of 320 ms over the page under it,
+  which goes on drawing until the new one is whole; Back fades it out in 240 ms over the page under, which draws again at
+  once and takes the focus back where it was. A page that takes another's place comes in over it whole. A title's page
+  and someone's have their shade in the first frame (baked once per theme) and come in that one fade; what comes later
+  (a row, the director's pill, a pill once the marks are known) fades in where it stands. Ajustes' sheet and the
+  wizard's grow in from 94 % as they fade. The grids, Mi lista, Juegos, Directo and the Guía have their shade in their
+  first frame too (no frame of bright artwork).
+- **Rows start at their first title** (the household's rule of 29 November, `RowFocus`): a key into a row lands on its
+  first card; leaving it with a key, the row goes back to its start; only Back from a title's page puts the focus back
+  on the card it came from. A row whose start is elsewhere starts there: a series' episodes at the one to watch,
+  Episodios' chips at the season on show, Persona's filters at the one chosen. Inicio goes back to its start as it opens,
+  with Up at its top and with Back.
+- **Back, the same everywhere** (`backOnRows`): on a screen of rows, Back first takes the focus to the first title of the
+  first row; Back there leaves. Películas and Series (the grid's top), Mi lista, Juegos (the first game's Jugar), Todas
+  las apps, Música, Directo and the Guía.
+- **The kit's pieces** (ui/look/Kit.kt and look.md's list), each screen's own copies deleted:
+  - `Type`'s roles: a title's name where its logo would be (84 down to 64 by its length, on the spotlight and on its
+    page), a place's title, a sheet's, facts, plot, reading, a card's words, notes, choices and keys;
+  - `RowHeading`: tracked capitals, a note, «N de M» (Inicio, the pages, Mi lista, Juegos, Música, Buscar, Todas las
+    apps);
+  - `CardWords` under every card, lit with the focus; every poster on the theme's surface at radius 18; one bar on a
+    card (`CardBar`, inset) and one under a begun title (`BegunBar`);
+  - `SelectChip` for every choice: Directo's groups, Episodios' seasons, Persona's filters, the grids' pills, Música's
+    bars and panes; the chosen one lighter, never a second ring;
+  - `KeyHint` for every line of keys (the player, Panel rápido, Juegos, Directo, the Guía, Ajustes);
+  - `EmptyState` for every empty, failed or waiting place, in the household's words: without Jellyfin, Inicio, the
+    grids and Mi lista say so and where to connect it (Ajustes › Configuración › Volver a configurar), never a command
+    for the computer; a title's page or someone's that Jellyfin could not give says Vesper will ask again;
+  - `fadingEdges` for every list its panel cuts (the player's panels, Música's, Ajustes' rail, Episodios' chips): a row
+    or a group's name the edge cuts fades out as more to come;
+  - `SearchPad` for Buscar and Música's Buscar; one dialog frame and head (`DialogShow`, `DialogHead`; Ciudad del tiempo
+    on it); `ArtChip` for the words on a picture («Estás aquí», Próximamente, 4K); `PlaceTitle` for a place's
+    name while it loads or is empty (Mi lista and Juegos as the grids).
+- **Lists that change in place**: Buscar's results arrive where they stand; a card removed by a menu (Mi lista, Inicio)
+  fades as the rest glide into its place, the focus on the card that takes it; the grid's letters glide; Inicio's late
+  rows fade in where they stand.
+- **Menus everywhere a card is**: Buscar's cards (Reproducir, Mi lista…), and Desde el principio on Seguir escuchando
+  and Seguir jugando.
+- **The words** (values-es): every line of keys says the key, then what it does («OK Abrir · Atrás Volver»), the
+  arrows as ← → ↑ ↓; titles, labels and keys without a stop, sentences with one; no command for the computer anywhere
+  the household reads; Aplicaciones is Apps, Continuar a game is Reanudar, Apagado an option is Desactivado, the
+  televisor is the tele; episodes are episodios (capítulos are a film's chapters); Más info is «Ver ficha»;
+  Acerca de credits only what Vesper still uses.
+- Drawn on the PC in Bloom (every screen) and in Mono, Ember and Glacier (Inicio, the pages, Ajustes, Mi lista, the
+  grid, Música, the player).
+
+What to see on the TV, in order:
+1. Inicio: Down into the shelves, Right a few cards, Down, then Up: the row is back at its first card. Right to a card,
+   OK, then Back: the page fades out over Inicio and that card has the focus.
+2. OK on a film: the page fades in over Inicio, its shade at once, nothing rising, nothing popping in after.
+3. A title without a logo (a home video, a small film): its name large on the spotlight and on its page.
+4. A series' page: Down to Episodios, the chips centred on its line; Right along the episodes, Down, Up: the episodes
+   at the one to watch. Reparto's faces: long names cut whole, their tails (g, p, y) kept.
+5. Someone from Reparto: their page opens on the title's artwork, Volver focused (Para ver, if they have it).
+6. Buscar: type: the results arrive in place; OK held on a card: its menu, as on Inicio.
+7. Películas: Right along the grid's first row, Down a few rows, Back: the grid's first poster; Back again: Inicio.
+   Mi lista and Juegos the same.
+8. Música: Right along a row, Back: the row at its start; Back again: out.
+9. Ajustes: the sheet grows in; Down the rail to Sonido: «PARA VER» fades at the rail's top instead of being cut.
+10. Directo and the Guía: the keys' line in the new words; Back from a row: the start, then out.
+11. The player: OK pauses: at the foot, the pill «En pausa · cualquier tecla te devuelve…», a tint over the video;
+    the episodes panel fades at its edges.
+12. Ajustes › Inicio › Menos animaciones on: no zooms and no glides, the fades stay. Then off again.
 
 ## Limits worth knowing
 
