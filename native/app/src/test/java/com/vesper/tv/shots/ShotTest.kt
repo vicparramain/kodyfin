@@ -95,6 +95,8 @@ abstract class ShotTest {
             SingletonImageLoader.setUnsafe(Pictures.loader(app))
             // The painted portraits' faces where the TV's detector would find them
             FaceFinder.standIn = Pictures::face
+            // No atmosphere over Inicio unless a shot stands one in (AtmosphereShots): the weather's sky stays from an earlier test
+            com.vesper.tv.ui.look.Atmosphere.forget()
         }
     }
 

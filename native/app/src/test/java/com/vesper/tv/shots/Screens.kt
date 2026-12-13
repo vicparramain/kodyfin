@@ -116,6 +116,12 @@ internal object Screens {
         Screen("capsula", Place.HOME, "the clock's glass capsule over the brightest and darkest pictures: the time alone, with the music, with a pad") {
             CapsuleShot()
         },
+        Screen("inicio-ambiente", Place.HOME, "Inicio's atmospheres, a still frame of each: rain first, Menu to the next (AtmosphereShots)") {
+            AtmosphereStage { Inicio() }
+        },
+        Screen("ajustes-ambiente", Place.SETTINGS, "Ajustes › Pantalla y aspecto's Ambiente: its eight choices, Según el tiempo's rain now") {
+            RainyAtmosphere { Ajustes() }
+        },
         Screen("ajustes-inicio", Place.SETTINGS, "Ajustes › Inicio: the rows, Inicio según la hora, Bibliotecas de Jellyfin") {
             Ajustes()
         },
