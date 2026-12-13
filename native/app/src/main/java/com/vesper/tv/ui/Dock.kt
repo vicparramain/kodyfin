@@ -73,6 +73,7 @@ import com.vesper.tv.ui.look.homeGlass
 import com.vesper.tv.ui.look.innerRing
 import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.nudge
+import com.vesper.tv.ui.look.snowRim
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -115,7 +116,9 @@ internal fun Dock(places: List<Place>, apps: List<AppTile>, below: List<String>,
     }
     Column(modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) named = null }, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.width(minOf(width, DOCK_MAX_W).dp).height(Home.DOCK_PILL_H.dp)
-            .homeGlass(Home.DOCK_R.dp, Home.dockTint, Home.DOCK_BLUR)) {
+            .homeGlass(Home.DOCK_R.dp, Home.dockTint, Home.DOCK_BLUR)
+            // While Inicio's atmosphere snows, Vesper Home's frost on the pill's top (ui/look/AtmosphereLayer.kt)
+            .snowRim(Home.DOCK_R.dp)) {
             // Scrolling on for Compose's beyond-bounds layout: an app past the pill's edge can take the focus (with it off,
             // Right at the last app on show went nowhere); the dock still scrolls only to bring the focused tile into view
             LazyRow(state = rowState, userScrollEnabled = true,
