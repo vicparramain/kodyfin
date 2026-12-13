@@ -2039,7 +2039,8 @@ internal fun Clock(modifier: Modifier, music: Boolean = true, lead: (@Composable
 private val BAR_TIME = com.vesper.tv.ui.look.barWords(27, tracking = .01f, tabular = true)
 private val BAR_WEATHER = com.vesper.tv.ui.look.barWords(26)
 
-private fun skyIcon(sky: Sky, now: Long): ImageVector = when (Weather.kindOf(sky.code)) {
+/** The sky's glyph by day or night ([now], seconds since 1970): the clock's capsule's and Inicio en reposo's. */
+internal fun skyIcon(sky: Sky, now: Long): ImageVector = when (Weather.kindOf(sky.code)) {
     SkyKind.CLEAR -> if (sky.day(now)) Icons.sun else Icons.moon
     SkyKind.PARTLY_CLOUDY -> if (sky.day(now)) Icons.cloudSun else Icons.cloudMoon
     SkyKind.CLOUDY -> Icons.cloud
@@ -2219,10 +2220,11 @@ internal fun <T> FadeSwap(target: T?, content: @Composable (T) -> Unit) {
  * A title with no backdrop of its own, or one that cannot be had, shows [standIn] (its card's picture) blurred and
  * dimmed, baked once ([Baked.wash]); with neither, the last picture fades away over the page's ground. Never the last
  * title's picture: until 9 December 2026 a title without one kept it (No salgas under a Christmas film, the TV).
- * [tone]: Inicio's evening (Evening.tone), over both pictures.
+ * [tone]: Inicio's evening (Evening.tone), over both pictures. [fadeMs]: the next picture's fade (Inicio en reposo's
+ * Art-Frame takes 2.5 s).
  */
 @Composable
-fun HeroBackdrop(url: String?, standIn: String? = null, tone: ColorFilter? = null) {
+fun HeroBackdrop(url: String?, standIn: String? = null, tone: ColorFilter? = null, fadeMs: Int = 300) {
     if (!Tuning.on("modulate")) return CrossfadeBackdrop(url)
     val context = LocalPlatformContext.current
     var under by remember { mutableStateOf<HeroLayer?>(null) }
@@ -2235,7 +2237,7 @@ fun HeroBackdrop(url: String?, standIn: String? = null, tone: ColorFilter? = nul
         val frosting = async { if (frost != null && url != null) Frost.of(context, url) else null }
         // A fade the last change left halfway ends while the next picture loads, never cut
         if (fade.value < 1f) {
-            fade.animateTo(1f, tween(((1f - fade.value) * 300).toInt()))
+            fade.animateTo(1f, tween(((1f - fade.value) * fadeMs).toInt()))
             under = null
         }
         val next = loading.await()
@@ -2247,7 +2249,7 @@ fun HeroBackdrop(url: String?, standIn: String? = null, tone: ColorFilter? = nul
         fade.snapTo(0f)
         under = over
         over = next
-        fade.animateTo(1f, tween(300))
+        fade.animateTo(1f, tween(fadeMs))
         under = null
     }
     /**
