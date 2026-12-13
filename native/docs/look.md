@@ -47,12 +47,14 @@ Card sizes:
 
 | Where | Size |
 |---|---|
-| Inicio's posters | 240x360 |
+| Every poster: Inicio, Buscar, Mi lista, the grids, Persona, the ficha's Más como esta | 288x432 (`CardShape.POSTER`), the same inside a sheet |
+| A grid of posters (Rejilla) | five across |
 | Inicio's landscape cards | 313x176, five to a row |
 | Seguir viendo | three to a row |
-| Posters inside a sheet (the ficha, Persona) | 132x198 |
-| Buscar's results | Inicio's 240x360: the household found smaller ones «muy pequeños» (9 December) |
 | A sheet's episode and saga tiles | 347x195 |
+
+One poster size, the household's choice on 13 December: they had found smaller ones «muy pequeños» (9 December), and
+after the redo still found Buscar's 240x360 and the ficha's 132x198 «bastante pequeños».
 
 A focused card:
 - grows 6 % (`Cinema.ZOOM`);

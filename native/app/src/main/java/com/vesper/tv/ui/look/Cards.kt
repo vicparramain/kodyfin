@@ -11,7 +11,7 @@ import kotlin.math.roundToInt
  *
  * | Shape | Size | Where |
  * |---|---|---|
- * | [POSTER] | 240 x 360 | Inicio's poster rows and Top 10, the rail's grids and their free block, Buscar, Mi lista, a person's Para ver and También en su carrera, a title's Más como esta |
+ * | [POSTER] | 288 x 432 | Inicio's poster rows and Top 10, the rail's grids and their free block, Buscar, Mi lista, a person's Para ver and También en su carrera, a title's Más como esta |
  * | [LAND] | 352 x 198 | Seguir viendo and Inicio's landscape rows, a series' episodes, La saga, Directo's channels, the end panel's Más como esta, Juegos' saved moments |
  * | [TILE] | 320 x 180 | Inicio's apps, Bibliotecas and Explorar por género |
  * | [SQUARE] | 240 x 240 | covers: Juegos' games (Música's covers once it takes this shape) |
@@ -20,10 +20,12 @@ import kotlin.math.roundToInt
  * | [APP_SMALL] | 176 x 99 | Ajustes › Aplicaciones' grid of every app, at 55 % of Inicio's tile |
  *
  * The boards' smaller posters (Persona's 200 x 300 and 128 x 192, Mi lista's 200 x 300, Buscar's 168 x 252) and Reparto's 150
- * are gone: on the TV they read as too small. A grid keeps six posters across beside the letters (Rejilla).
+ * are gone: on the TV they read as too small. On 13 December 2026, after the look's redo, the household still found
+ * Buscar's 240 x 360 and the ficha's Más como esta (132 x 198) «bastante pequeños» and chose one poster of 288 x 432 for
+ * the whole app, sheets included: a grid shows five across (Rejilla).
  */
 enum class CardShape(val w: Int, val h: Int, val radius: Int, val gap: Int, val titleToCards: Int) {
-    POSTER(240, 360, 16, 24, 62),
+    POSTER(288, 432, 18, 28, 66),
     LAND(352, 198, 18, 32, 58),
     TILE(320, 180, 22, 28, 58),
     SQUARE(240, 240, 16, 24, 60),
