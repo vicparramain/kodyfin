@@ -200,7 +200,7 @@
         <item quantity="other">%d watched</item>
     </plurals>
 
-    <string name="not_configured">Vesper has no server yet. On the computer: python native/tools/tvspike.py config --yes</string>
+    <string name="not_configured">Vesper does not have your Jellyfin yet. On the computer: python native/tools/tvspike.py config --yes</string>
     <string name="loading">Loading…</string>
     <string name="load_failed">Jellyfin did not answer: %1$s</string>
 
@@ -403,6 +403,8 @@
     <string name="search_people">People</string>
     <string name="search_none">Nothing for “%1$s” in Vesper</string>
     <string name="search_letters">abc</string>
+    <string name="search_start">Type or say a film, a series or someone\'s name</string>
+    <string name="search_start_ai">Type or say a title, a name, or what you feel like: “a short comedy for tonight”</string>
     <string name="search_ai_title">For what you ask</string>
     <string name="search_ai_more">More ideas</string>
     <string name="search_ai_more_note">Another twelve, none repeated</string>
