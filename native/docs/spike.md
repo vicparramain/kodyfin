@@ -1930,6 +1930,58 @@ live TV back on 7 December 2026; the risk check, the sources and their limits ar
   a channel number to type; a library channel running a series in order (whole seasons from its first episode);
   pictures for the broadcasters' programmes (TDTChannels' guide has none Vesper draws).
 
+## En directo and its guide as Vesper Home's (13 December 2026: built, not yet seen on the TV)
+
+Part of the look's redo (The look: Vesper Home's, below; native/docs/look.md). Directo (`ui/Directo.kt`) and the
+guide (`ui/Guia.kt`, `ui/LiveParts.kt`) lose the tvOS pieces (the pills and cards that turned white, the rail, the
+notices at the top) and keep every function of En directo, above.
+- **Directo is Inicio's page with its shelves open.** What is on the channel the focus rests on (350 ms) fills the
+  screen under Inicio's shade, and the glass takes its frost from it; the clock's capsule at the top left, the round
+  Buscar, Mi lista and Ajustes at the top right (no rail: Left at a row's start nudges). Inicio's compact spotlight
+  tells the channel: the live dot, the channel and where it comes from in the eyebrow, what is on (else the channel's
+  name), its times and kind, its bar with «quedan 7 min · después, …», or where an app's channel opens. Under it Ver
+  ahora, Guía and Canal favorito, the ficha's pills; then the groups as Vesper Home's filter chips, the one on show
+  marked, OK on one taking the focus to its row. The rows are Inicio's shelves of Ahora en directo's cards (what is
+  on, the channel's mark, its bar, the name under it), headed in Inicio's capitals with their note (Favoritos: «Los
+  que marcaste, primero»; Tu biblioteca: «Hechos con lo que ya has visto») and «2 de 9» while focused; each heading
+  lands on one line in one glide (with Menos animaciones at once), the rows above going under the chips. Up from the
+  first row reaches the chips, then the pills, then the round buttons. An app that did not open says so in the pill
+  at the foot.
+- **Directo with nothing to show:** while the first lineup is made, «Preparando los canales…» on glass over what lay
+  under the page, dimmed, and the loading mark where the rows come; with no channel to offer, the sentence alone.
+- **The guide, Vesper Home's GuideActivity in Inicio's look.** At the top, over what the focus rests on (else its
+  channel's tone), what the focus is on: the live dot, the channel and where it comes from, the name at 44, «Ahora ·
+  quedan 7 min · 3:30 – 4:25 · Tertulia» after its bar, or «Hoy · 4:25 – 5:00» («Mañana · …») for a programme to
+  come, the bell and «Te avisamos», the plot in one line; under it Ver ahora, Canal favorito and, on a programme to
+  come, Avísame or Quitar aviso, last. Below, one frosted sheet: the day in capitals by the ruler's half hours, five
+  channels at a time (the favourites first, a heart before their names, the focused row's cell lit), each programme
+  a block as long as it lasts, the one on now lighter, and lighter still where it has gone; a block too narrow for a
+  title stays empty (Vesper Home's CHANGELOG 1.3.1). The focused block takes Vesper Home's focus glass and ring,
+  grown 4 px round it, its words unchanged. Vesper Home's line of now: a translucent red behind the blocks and their
+  words, its dot on the ruler's line. The hint at the sheet's foot says what OK does, and makes way while the pill at
+  the foot says «Te avisamos a las 4:25» or «Aviso quitado». Left and Right walk the programmes, the ruler gliding
+  (250 ms; with Menos animaciones at once); Up and Down the channels, those coming and going fading; Up from the first
+  channel reaches the pills, then the round buttons.
+- Every word at 20 or more: the cells' names at 22 and their sources at 20, the blocks' titles at 24 and their times
+  at 20, the ruler's times at 22.
+
+What to see on the TV, in order:
+1. Directo from the dock's TV: the spotlight on Favoritos' first channel over what is on; Right along the row: the
+   spotlight follows once the focus rests; the cards as Inicio's Ahora en directo.
+2. Down the rows: each heading lands on the same line, the rows above going under the chips; Up from the first row:
+   the chips, then the pills; OK on Canal favorito: Favoritos shows the channel at once.
+3. Up from the pills: Buscar's round button (while a song is queued, the capsule's music first); OK opens Buscar in
+   Directo's place, as the dock would, and Back goes to Inicio.
+4. Down to the chips, Right, OK on one: its row comes with the focus on it.
+5. An app's channel whose app does not open: the pill at the foot says so.
+6. Guía from Directo's pill: on the spotlight's channel; Right to a programme to come: «Hoy · …», Avísame among the
+   pills; OK: the bell on its block and in the words, the pill at the foot in the hint's place; OK again: «Aviso
+   quitado».
+7. The line of now behind the blocks, its dot on the ruler; a programme too narrow for its title, empty.
+8. Down past the fifth channel: the rows glide, those coming and going fading; Up to the pills and the round buttons.
+9. Ember and Glacier: Directo and the guide follow the theme.
+10. A fresh install (or with the lineup's file gone): «Preparando los canales…» with the loading mark, then the rows.
+
 ## The household's free services: their channels and their free titles (phase 1, 9 December 2026: built, not yet seen on the TV)
 
 The user, 8 December 2026: "Ya he instalado y me he registrado en Atresplayer, Plex, RTVE, Mediaset, Rakuten y Runtime; […]
