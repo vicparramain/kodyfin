@@ -15,6 +15,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -59,7 +60,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -174,8 +177,8 @@ private const val OUTSIDE_PAUSE = 600L
 private const val LIBRARY_WAIT = 3_000L
 
 // The results' rows, read from the sofa (the user on the TV, 9 December 2026: «Los resultados de la búsqueda son muy
-// pequeños y cuesta verlos»): Inicio's posters and round photos (CardShape: 288x432, the one poster size, and 180), three
-// whole posters beside the keys and the fourth cut at the sheet's edge, under Inicio's headings
+// pequeños y cuesta verlos»): Inicio's posters and round photos (CardShape: 288x432, the one poster size, and 240, the
+// ficha's Reparto's), three whole posters beside the keys and the fourth cut at the sheet's edge, under Inicio's headings
 /** A row's heading: Inicio's (tracked capitals at 24, its note after them). */
 private const val HEADING_H = 38
 /** From a row's top to its cards, room for the focused one's zoom and ring under the heading. */
@@ -642,12 +645,16 @@ internal fun BuscarContent(query: String, onQuery: (String) -> Unit, onSpoken: (
         // Before Jellyfin's first results: the loading mark where they come (Para lo que pides has its own)
         LoadingMark(searching && results == null && ai == null,
             Modifier.offset(RESULTS_X.dp, RESULTS_TOP.dp).size((1920 - RESULTS_X - ROW_END).dp, RESULTS_H.dp))
+        // Up and Down go from row to row of the results, never to the chips at their left: with posters of 288 x 432,
+        // Sugerencias lay nearer to a card's foot than the next row's heading. Down at the last row stays
         Box(Modifier.fillMaxSize().clip(Sheet.shape)) {
             ResultsColumn(places, landing, Modifier
                 .offset(x = (RESULTS_X - 24).dp, y = RESULTS_TOP.dp)
                 .width((1920 - RESULTS_X + 24).dp)
                 .height(RESULTS_H.dp)
-                .graphicsLayer { alpha = landing.fade.value }) {
+                .graphicsLayer { alpha = landing.fade.value }
+                .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } }
+                .focusGroup()) {
                 val pivot = remember(density) { PivotSpec(with(density) { 24.dp.toPx() }) }
                 blocks.forEachIndexed { index, block ->
                     key(block.key) { Block(block.key, above = index < anchorAt, pivot, ::land, block.body) }

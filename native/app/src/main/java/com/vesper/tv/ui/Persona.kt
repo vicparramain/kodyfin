@@ -385,27 +385,30 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
     // A title's sheet opened from the rest of the career keeps the page where it was under it
     val inUnder = under && (inCareer || sheet != null)
     val inRows = inPosters || inFilters || inCareer && !under
-    // The rest of the career follows Para ver at the section's gap (CardPage); where only a sliver of it would show at the
-    // card's foot, it hides there while the focus is above it, and comes as the page moves down to it
+    // Where the column goes for the focus, worked out as the page composes: what shows at the card's foot follows it
     val underAt = with(density) { headHeight + UNDER_TOP.dp.roundToPx() }
-    val peeks = headHeight > 0 &&
-        with(density) { peekUnder(headHeight, UNDER_TOP.dp.roundToPx(), DetailsCard.H.dp.roundToPx()) >= PEEK_LEAST.dp.roundToPx() }
+    val target = with(density) {
+        val top = DetailsCard.PAD_TOP.dp.toPx()
+        val bottom = DetailsCard.PAD_BOTTOM.dp.toPx()
+        val card = DetailsCard.H.dp.toPx()
+        val divider = if (rowsHeight > 0) headHeight - bottom - rowsHeight + DIVIDER_TOP.dp.toPx() else headHeight.toFloat()
+        when {
+            inUnder && underHeight > 0 -> {
+                val need = underAt + underHeight + bottom - card
+                if (need <= divider) maxOf(need, divider - top) else underAt - top
+            }
+            inRows -> headHeight - card
+            else -> 0f
+        }.roundToInt().coerceAtLeast(0)
+    }
+    // The rest of the career follows Para ver at the section's gap (CardPage); where only a sliver of it would show at the
+    // card's foot, the page where the focus puts it, it hides there while the focus is above it, and comes as the page
+    // moves down to it
+    val peeks = headHeight > 0 && with(density) {
+        peekUnder(headHeight - target, UNDER_TOP.dp.roundToPx(), DetailsCard.H.dp.roundToPx()) >= PEEK_LEAST.dp.roundToPx()
+    }
     val underShown by animateFloatAsState(if (peeks || inUnder) 1f else 0f, tween(200), label = "under")
-    LaunchedEffect(inUnder, inRows, headHeight, rowsHeight, underHeight) {
-        val target = with(density) {
-            val top = DetailsCard.PAD_TOP.dp.toPx()
-            val bottom = DetailsCard.PAD_BOTTOM.dp.toPx()
-            val card = DetailsCard.H.dp.toPx()
-            val divider = if (rowsHeight > 0) headHeight - bottom - rowsHeight + DIVIDER_TOP.dp.toPx() else headHeight.toFloat()
-            when {
-                inUnder && underHeight > 0 -> {
-                    val need = underAt + underHeight + bottom - card
-                    if (need <= divider) maxOf(need, divider - top) else underAt - top
-                }
-                inRows -> headHeight - card
-                else -> 0f
-            }.roundToInt().coerceAtLeast(0)
-        }
+    LaunchedEffect(target) {
         if (scroll.value != target) scroll.animateScrollTo(target, tween(MOVE_MS, easing = FastOutSlowInEasing))
     }
 
@@ -557,8 +560,8 @@ internal fun PersonaContent(person: Person, from: Title?, page: PersonPage?, car
             // where none of it shows there and the card's first view has room for it under Para ver
             if (under) {
                 val room = with(density) {
-                    headHeight > 0 && !peeks &&
-                        headHeight - DetailsCard.PAD_BOTTOM.dp.roundToPx() + CAPTION_ROOM.dp.roundToPx() <= DetailsCard.H.dp.roundToPx()
+                    headHeight > 0 && !peeks && headHeight - target - DetailsCard.PAD_BOTTOM.dp.roundToPx() +
+                        CAPTION_ROOM.dp.roundToPx() <= DetailsCard.H.dp.roundToPx()
                 }
                 val below by animateFloatAsState(if (inUnder || reading || !room) 0f else 1f, tween(200), label = "below")
                 DockCaption(stringResource(R.string.more_below, stringResource(R.string.also_career)), strong = false, Modifier

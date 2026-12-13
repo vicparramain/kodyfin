@@ -121,6 +121,7 @@ import com.vesper.tv.trailer.TrailerRef
 import com.vesper.tv.trailer.pageTrailers
 import com.vesper.tv.ui.look.ActionPill
 import com.vesper.tv.ui.look.CAPTION_ROOM
+import com.vesper.tv.ui.look.CAST_FACE_H
 import com.vesper.tv.ui.look.CardPage
 import com.vesper.tv.ui.look.CardShape
 import com.vesper.tv.ui.look.Caps
@@ -188,8 +189,8 @@ private const val WIDE_GAP = 24 - 2 * Cinema.PAD
  */
 private const val UNDER_TOP = 12
 private const val PART_GAP = DetailsCard.PAD_TOP + 4
-/** Más como esta's heading, and its posters under it as a row's under its name (CardShape.POSTER.titleToCards). */
-private const val SIMILAR_HEADING_H = 48
+/** A row's heading in the card (Reparto, Más como esta), its cards under it as a row's under its name (CardShape's titleToCards). */
+private const val ROW_HEADING_H = 48
 
 /**
  * A title's page, over Inicio: Vesper Home's details card over the title's artwork, dimmed. It draws at once what the
@@ -439,37 +440,40 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
     var partHeight by remember { mutableIntStateOf(0) }
     var similarHeight by remember { mutableIntStateOf(0) }
     val inUnder = focus.part in FIRST_UNDER || focus.part == Part.SIMILAR && similarUnder
-    // What lies under the head follows Reparto at the section's gap (CardPage); where only a sliver of it would show at the
-    // card's foot, it hides there while the focus is above it, and comes as the page moves down to it
-    val peek = with(density) { peekUnder(headHeight, UNDER_TOP.dp.roundToPx(), DetailsCard.H.dp.roundToPx()) }
-    val peeks = headHeight > 0 && peek >= with(density) { PEEK_LEAST.dp.roundToPx() }
-    val underShown by animateFloatAsState(if (peeks || inUnder) 1f else 0f, tween(200), label = "under")
-    LaunchedEffect(focus.part, similarUnder, headHeight, rowsHeight, partHeight, similarHeight) {
-        val target = with(density) {
-            val top = DetailsCard.PAD_TOP.dp.toPx()
-            val bottom = DetailsCard.PAD_BOTTOM.dp.toPx()
-            val card = DetailsCard.H.dp.toPx()
-            val under = headHeight + UNDER_TOP.dp.toPx()
-            val divider = if (rowsHeight > 0) headHeight - bottom - rowsHeight + DIVIDER_TOP.dp.toPx() else headHeight.toFloat()
-            /** A part from [from] to [to] shown whole, [anchor] (the part before it) whole above it if it can be. */
-            fun whole(from: Float, to: Float, anchor: Float): Float {
-                val need = to + bottom - card
-                return when {
-                    need <= 0f -> 0f
-                    need <= MARGIN_MOVE.dp.toPx() -> need
-                    need <= anchor -> maxOf(need, anchor - top)
-                    else -> from - top
-                }
+    // Where the column goes for the focus, worked out as the page composes: what shows at the card's foot follows it
+    val target = with(density) {
+        val top = DetailsCard.PAD_TOP.dp.toPx()
+        val bottom = DetailsCard.PAD_BOTTOM.dp.toPx()
+        val card = DetailsCard.H.dp.toPx()
+        val under = headHeight + UNDER_TOP.dp.toPx()
+        val divider = if (rowsHeight > 0) headHeight - bottom - rowsHeight + DIVIDER_TOP.dp.toPx() else headHeight.toFloat()
+        /** A part from [from] to [to] shown whole, [anchor] (the part before it) whole above it if it can be. */
+        fun whole(from: Float, to: Float, anchor: Float): Float {
+            val need = to + bottom - card
+            return when {
+                need <= 0f -> 0f
+                need <= MARGIN_MOVE.dp.toPx() -> need
+                need <= anchor -> maxOf(need, anchor - top)
+                else -> from - top
             }
-            when {
-                focus.part == Part.CAST || focus.part == Part.SIMILAR && !similarUnder ->
-                    if (rowsHeight == 0) 0f else whole(divider, headHeight - bottom, divider)
-                focus.part in FIRST_UNDER -> if (partHeight == 0) 0f else whole(under, under + partHeight, divider)
-                focus.part != Part.SIMILAR || similarHeight == 0 -> 0f
-                partHeight == 0 -> whole(under, under + similarHeight, divider)
-                else -> (under + partHeight + PART_GAP.dp.toPx()).let { at -> whole(at, at + similarHeight, under) }
-            }.roundToInt().coerceAtLeast(0)
         }
+        when {
+            focus.part == Part.CAST || focus.part == Part.SIMILAR && !similarUnder ->
+                if (rowsHeight == 0) 0f else whole(divider, headHeight - bottom, divider)
+            focus.part in FIRST_UNDER -> if (partHeight == 0) 0f else whole(under, under + partHeight, divider)
+            focus.part != Part.SIMILAR || similarHeight == 0 -> 0f
+            partHeight == 0 -> whole(under, under + similarHeight, divider)
+            else -> (under + partHeight + PART_GAP.dp.toPx()).let { at -> whole(at, at + similarHeight, under) }
+        }.roundToInt().coerceAtLeast(0)
+    }
+    // What lies under the head follows Reparto at the section's gap (CardPage); where only a sliver of it would show at the
+    // card's foot, the page where the focus puts it, it hides there while the focus is above it, and comes as the page
+    // moves down to it
+    val peeks = headHeight > 0 && with(density) {
+        peekUnder(headHeight - target, UNDER_TOP.dp.roundToPx(), DetailsCard.H.dp.roundToPx()) >= PEEK_LEAST.dp.roundToPx()
+    }
+    val underShown by animateFloatAsState(if (peeks || inUnder) 1f else 0f, tween(200), label = "under")
+    LaunchedEffect(target) {
         if (scroll.value != target) scroll.animateScrollTo(target, tween(MOVE_MS, easing = FastOutSlowInEasing))
     }
 
@@ -615,18 +619,19 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                         // mark there until they come. Its row runs to the card's edges, its first card where the words begin
                         if (cast.isNotEmpty() || similarAtFoot) {
                             Column(Modifier.onSizeChanged { rowsHeight = it.height }) {
-                                Hairline(Modifier.padding(top = DIVIDER_TOP.dp, bottom = 24.dp))
+                                Hairline(Modifier.padding(top = DIVIDER_TOP.dp, bottom = 16.dp))
                                 if (cast.isNotEmpty()) {
                                     Column(Modifier.onFocusChanged { if (it.hasFocus) focus.part = Part.CAST }) {
-                                        SheetHeading(stringResource(R.string.row_cast))
-                                        CastRow(cast, focus.cast, Modifier.padding(top = 10.dp).bleed(DetailsCard.PAD_X.dp),
+                                        SheetHeading(stringResource(R.string.row_cast), modifier = Modifier.height(ROW_HEADING_H.dp))
+                                        CastRow(cast, focus.cast,
+                                            Modifier.padding(top = (CardShape.PERSON.titleToCards - ROW_HEADING_H).dp).bleed(DetailsCard.PAD_X.dp),
                                             edge = DetailsCard.PAD_X.dp, onClick = { person -> onPerson(person, ficha?.title ?: start) })
                                     }
                                 } else {
                                     Column(Modifier.onFocusChanged { if (it.hasFocus) focus.part = Part.SIMILAR }) {
-                                        SheetHeading(stringResource(R.string.row_similar), modifier = Modifier.height(SIMILAR_HEADING_H.dp))
+                                        SheetHeading(stringResource(R.string.row_similar), modifier = Modifier.height(ROW_HEADING_H.dp))
                                         SimilarRow(similar, focus.similar,
-                                            Modifier.padding(top = (CardShape.POSTER.titleToCards - SIMILAR_HEADING_H).dp).bleed(DetailsCard.PAD_X.dp),
+                                            Modifier.padding(top = (CardShape.POSTER.titleToCards - ROW_HEADING_H).dp).bleed(DetailsCard.PAD_X.dp),
                                             edge = DetailsCard.PAD_X.dp, onOpen = onOpen,
                                             onMenu = { like -> menus.title(context, like, MenuAt.ROW, actions, focusBack = { focusBack() }) })
                                     }
@@ -668,8 +673,8 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                     .onSizeChanged { similarHeight = it.height }
                                     .onFocusChanged { if (it.hasFocus) focus.part = Part.SIMILAR }) {
                                     SheetHeading(stringResource(R.string.row_similar),
-                                        modifier = Modifier.padding(horizontal = DetailsCard.PAD_X.dp).height(SIMILAR_HEADING_H.dp))
-                                    SimilarRow(similar, focus.similar, Modifier.padding(top = (CardShape.POSTER.titleToCards - SIMILAR_HEADING_H).dp),
+                                        modifier = Modifier.padding(horizontal = DetailsCard.PAD_X.dp).height(ROW_HEADING_H.dp))
+                                    SimilarRow(similar, focus.similar, Modifier.padding(top = (CardShape.POSTER.titleToCards - ROW_HEADING_H).dp),
                                         edge = DetailsCard.PAD_X.dp, onOpen = onOpen,
                                         onMenu = { like -> menus.title(context, like, MenuAt.ROW, actions, focusBack = { focusBack() }) })
                                 }
@@ -689,8 +694,8 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
             // where none of it shows there (its top in view, it says itself) and the foot has room for the caption
             if (under) {
                 val room = with(density) {
-                    headHeight > 0 && !peeks &&
-                        headHeight - DetailsCard.PAD_BOTTOM.dp.roundToPx() + CAPTION_ROOM.dp.roundToPx() <= DetailsCard.H.dp.roundToPx()
+                    headHeight > 0 && !peeks && headHeight - target - DetailsCard.PAD_BOTTOM.dp.roundToPx() +
+                        CAPTION_ROOM.dp.roundToPx() <= DetailsCard.H.dp.roundToPx()
                 }
                 val shown by animateFloatAsState(if (inUnder || reading || !room) 0f else 1f, tween(200), label = "below")
                 val what = when {
@@ -905,21 +910,22 @@ internal fun TrailerPill(ask: TrailerAsk, modifier: Modifier, onOpen: () -> Unit
 // ----- the card's rows -------------------------------------------------------------------------------
 
 /**
- * Reparto (DetailsSheet's Top Cast): the actors' faces in their circles with their names and parts; the face framed
- * ([PersonPhoto]), their initials where there is no photo. The row moves as little as it must.
+ * Reparto (DetailsSheet's Top Cast): the actors' faces in their circles at the size of someone in a row
+ * (CardShape.PERSON, Buscar's people), with their names and parts; the face framed ([PersonPhoto]), their initials where
+ * there is no photo. The row moves as little as it must, its focused face's zoom and ring clear of the card's edge.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CastRow(cast: List<Person>, focus: RowFocus, modifier: Modifier, edge: Dp, onClick: (Person) -> Unit) {
     val state = rememberLazyListState()
-    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(16.dp, 72.dp)) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(24.dp, 72.dp)) {
         LazyRow(state = state, modifier = focus.row(modifier.fillMaxWidth()), contentPadding = PaddingValues(horizontal = edge),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            horizontalArrangement = Arrangement.spacedBy(CardShape.PERSON.gap.dp)) {
             itemsIndexed(cast, key = { _, person -> person.id }) { index, person ->
                 // The character, never a role's raw English ("Self - Activist" says nothing: no line)
                 val part = Roles.characterName(person.role).ifEmpty { null }
                 CastFace(person.name, part, initials(person.name), person.photo, Server.PHOTO, onClick = { onClick(person) },
-                    modifier = focus.card(index, cast.size))
+                    modifier = Modifier.height(CAST_FACE_H.dp), card = focus.card(index, cast.size))
             }
         }
     }
