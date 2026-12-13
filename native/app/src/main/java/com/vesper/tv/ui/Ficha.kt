@@ -165,6 +165,7 @@ import java.time.format.TextStyle
 import java.util.UUID
 import kotlin.math.roundToInt
 import com.vesper.tv.ui.look.CardBar
+import com.vesper.tv.ui.look.fadingEdges
 
 // A title's page the whole screen (DetailsPage; Vesper Home's details card until 13 December 2026), in board pixels
 /** The plot's lines: Inicio's spotlight's words' width (Home.TEXT_W), read in one sweep from the sofa, within the shade. */
@@ -1090,7 +1091,7 @@ private fun SeasonsPart(title: Title, ficha: Ficha?, seasons: List<Season>, show
         val chips = rememberLazyListState(initialFirstVisibleItemIndex = (shown - 1).coerceAtLeast(0))
         CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(24.dp, 160.dp, list = chips)) {
             LazyRow(state = chips, modifier = tabsFocus.row(Modifier.weight(1f, fill = false).padding(start = 14.dp)
-                .fadedEnds(chips).onFocusChanged { if (it.hasFocus) focus.part = Part.SEASONS }, chips),
+                .fadingEdges(chips, 64.dp, across = true).onFocusChanged { if (it.hasFocus) focus.part = Part.SEASONS }, chips),
                 // Room over and under the chips for the focus's zoom, inside the row's faded layer
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -1157,25 +1158,6 @@ private const val WIDE_TOP = 68
 
 /** Episodios' line: its heading beside the season's chips, with room over and under them for the focus's zoom. */
 private const val SEASONS_H = SELECT_H + 4
-
-/**
- * A row's ends fading out where more of it lies past them (the season chips): a chip its edge cuts reads as more to come.
- * The row is small, so its layer and two short gradients cost little.
- */
-private fun Modifier.fadedEnds(state: LazyListState, width: Dp = 64.dp): Modifier = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        val fade = width.toPx().coerceAtMost(size.width / 2)
-        if (state.canScrollBackward) {
-            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = 0f, endX = fade),
-                size = Size(fade, size.height), blendMode = BlendMode.DstIn)
-        }
-        if (state.canScrollForward) {
-            drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - fade, endX = size.width),
-                topLeft = Offset(size.width - fade, 0f), size = Size(fade, size.height), blendMode = BlendMode.DstIn)
-        }
-    }
 
 /**
  * An episode: its still, its bar while begun and a tick once watched, "4 · El puente de los cuervos" and "51 min · quedan

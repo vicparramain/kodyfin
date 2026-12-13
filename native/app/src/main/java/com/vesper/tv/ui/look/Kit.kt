@@ -31,6 +31,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.unit.Dp
 
 /**
  * The text's roles, one size, weight and tone each on every screen (look.md, rule 2), so the same kind of words never
@@ -223,3 +230,35 @@ fun BegunBar(progress: Float, modifier: Modifier = Modifier) {
 }
 
 private const val BEGUN_W = 260
+
+/**
+ * A list fading into its panel at an end where more of it lies past, as Vesper Home's scroll views do (their 32 dp fading
+ * edges): a row or a word the edge cuts reads as more to come, never as something broken. [edge]: how far the fade
+ * reaches, easing in (its square), so the sliver the edge cuts is all but gone; [across]: a row's left and right ends.
+ * The layer is drawn again only as the list moves or a row takes the focus, and its fades are thin bands: nothing costs
+ * anything per frame, over video too. The player's panels, Música's, Ajustes' rail, the ficha's seasons.
+ */
+fun Modifier.fadingEdges(state: ScrollableState, edge: Dp = EDGE_FADE.dp, across: Boolean = false): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = edge.toPx().coerceAtMost((if (across) size.width else size.height) / 4)
+        val band = if (across) Size(fade, size.height) else Size(size.width, fade)
+        if (state.canScrollBackward) {
+            val brush = if (across) Brush.horizontalGradient(*EDGE_EASE, startX = 0f, endX = fade)
+            else Brush.verticalGradient(*EDGE_EASE, startY = 0f, endY = fade)
+            drawRect(brush, size = band, blendMode = BlendMode.DstIn)
+        }
+        if (state.canScrollForward) {
+            val brush = if (across) Brush.horizontalGradient(*EDGE_EASE, startX = size.width, endX = size.width - fade)
+            else Brush.verticalGradient(*EDGE_EASE, startY = size.height, endY = size.height - fade)
+            drawRect(brush, topLeft = if (across) Offset(size.width - fade, 0f) else Offset(0f, size.height - fade), size = band,
+                blendMode = BlendMode.DstIn)
+        }
+    }
+
+/** How far a list fades into its edge ([fadingEdges]). */
+const val EDGE_FADE = 36
+/** The fade from the edge in, its square: the sliver the edge cuts all but gone, what follows coming into view smoothly. */
+private val EDGE_EASE = arrayOf(0f to Color.Transparent, .25f to Color.Black.copy(alpha = .0625f), .5f to Color.Black.copy(alpha = .25f),
+    .75f to Color.Black.copy(alpha = .5625f), 1f to Color.Black)

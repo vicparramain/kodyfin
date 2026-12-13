@@ -100,6 +100,7 @@ import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.railGround
 import com.vesper.tv.ui.look.rememberKeepRoom
 import kotlinx.coroutines.android.awaitFrame
+import com.vesper.tv.ui.look.fadingEdges
 
 /** Ajustes' sections down the rail: each its icon, its name, the line under its name in the pane, and whether it is entered. */
 private enum class Section(val icon: ImageVector, val label: Int, val sub: Int, val panel: Boolean = true) {
@@ -409,9 +410,12 @@ private fun Rail(shown: Section, inPanel: Boolean, rows: Map<Section, FocusReque
         SheetLine(SettingsSheet.railLine)
         val railScroll = rememberScrollState()
         CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(24.dp, scroll = railScroll)) {
+            // Its ends fading where more lies past (a group's name the edge cuts reads as more above), as far as the
+            // room the focused row keeps from them, so the focused row is never faded
             Column(Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .fadingEdges(railScroll, 24.dp)
                 .verticalScroll(railScroll)
                 .padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 20.dp)
                 .focusGroup()) {

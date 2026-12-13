@@ -132,6 +132,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import com.vesper.tv.ui.look.PlayingBars
+import com.vesper.tv.ui.look.fadingEdges
 
 // Música's places, in board pixels (no board draws it: Mi lista's and Inicio's measures)
 /** A square cover on a row (Inicio's posters are 240 wide), and the gap between them. */
@@ -675,26 +676,10 @@ internal fun PagePanel(heading: @Composable () -> Unit, modifier: Modifier = Mod
  * its lines [MUSIC_LIST_PAD] from its sides, so the focused one's growth stays inside the layer; it is drawn again only as
  * the list moves or a line takes the focus, and its fades are thin bands.
  */
-internal fun Modifier.panelFade(state: ScrollableState): Modifier = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        val fade = PANEL_FADE.dp.toPx().coerceAtMost(size.height / 4)
-        if (state.canScrollBackward) {
-            drawRect(Brush.verticalGradient(*PANEL_FADE_IN, startY = 0f, endY = fade),
-                size = Size(size.width, fade), blendMode = BlendMode.DstIn)
-        }
-        if (state.canScrollForward) {
-            drawRect(Brush.verticalGradient(*PANEL_FADE_IN, startY = size.height, endY = size.height - fade),
-                topLeft = Offset(0f, size.height - fade), size = Size(size.width, fade), blendMode = BlendMode.DstIn)
-        }
-    }
+internal fun Modifier.panelFade(state: ScrollableState): Modifier = fadingEdges(state, PANEL_FADE.dp)
 
 /** How far a panel's list fades into its edge (Vesper Home's settings: a 32 dp fading edge on its scroll views). */
 private const val PANEL_FADE = 40
-/** The fade from the edge in, easing in (its square): the sliver of a line the edge cuts all but gone. */
-private val PANEL_FADE_IN = arrayOf(0f to Color.Transparent, .25f to Color.Black.copy(alpha = .0625f),
-    .5f to Color.Black.copy(alpha = .25f), .75f to Color.Black.copy(alpha = .5625f), 1f to Color.Black)
 
 /**
  * A page's words under its picture: its kind in the accent's capitals, its name as a page's (two lines at most) and its

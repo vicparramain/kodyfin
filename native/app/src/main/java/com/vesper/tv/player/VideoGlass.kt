@@ -61,6 +61,8 @@ import com.vesper.tv.ui.look.cinemaSurface
 import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.panel
 import com.vesper.tv.ui.look.rimmed
+import com.vesper.tv.ui.look.fadingEdges
+import com.vesper.tv.ui.look.EDGE_FADE
 
 /*
  * Vesper Home's pieces over the playing video (github.com/KC900/vesper-home: Copyright (c) 2026 Horizon Home Kit contributors
@@ -139,14 +141,8 @@ internal fun GlassSheet(modifier: Modifier = Modifier, content: @Composable BoxS
         .padding(horizontal = VideoSheet.PAD.dp), content = content)
 }
 
-/** How far a card's list fades into the card's edge (Vesper Home's settings: a 32 dp fading edge on its scroll views). */
-internal const val FADE_EDGE = 36
-/**
- * The fade from the edge in, easing in (its square): the sliver of a row the edge cuts all but gone, the rows coming
- * into full view smoothly.
- */
-private val FADE_IN = arrayOf(0f to Color.Transparent, .25f to Color.Black.copy(alpha = .0625f), .5f to Color.Black.copy(alpha = .25f),
-    .75f to Color.Black.copy(alpha = .5625f), 1f to Color.Black)
+/** How far a card's list fades into the card's edge: the kit's ([fadingEdges]). */
+internal const val FADE_EDGE = EDGE_FADE
 
 /**
  * A card's list fading into the card at an end where more of it lies past, as Vesper Home's scroll views do: a row the
@@ -162,19 +158,7 @@ internal fun Modifier.fadedEdges(state: ScrollableState, pad: Dp = VideoSheet.PA
         val placeable = measurable.measure(wide)
         layout(placeable.width - 2 * side, placeable.height) { placeable.place(-side, 0) }
     }
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        val fade = FADE_EDGE.dp.toPx().coerceAtMost(size.height / 4)
-        if (state.canScrollBackward) {
-            drawRect(Brush.verticalGradient(*FADE_IN, startY = 0f, endY = fade),
-                size = Size(size.width, fade), blendMode = BlendMode.DstIn)
-        }
-        if (state.canScrollForward) {
-            drawRect(Brush.verticalGradient(*FADE_IN, startY = size.height, endY = size.height - fade),
-                topLeft = Offset(0f, size.height - fade), size = Size(size.width, fade), blendMode = BlendMode.DstIn)
-        }
-    }
+    .fadingEdges(state)
     .padding(horizontal = pad)
 
 /**
