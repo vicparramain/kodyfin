@@ -24,10 +24,10 @@ import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
 import com.vesper.tv.phone.PhoneService
 import com.vesper.tv.setup.QrTile
-import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalSettingsBar
+import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.PaneList
 import com.vesper.tv.ui.look.PaneSection
 import com.vesper.tv.ui.look.SettingCard
@@ -68,20 +68,20 @@ internal fun PhonePanel(first: FocusRequester) {
                 // The code's place, quiet: the phone's mark where it would be
                 Box(Modifier.size(QR.dp).drawBehind { rimmed(Color(0x0EFFFFFF), 24.dp.toPx(), Color(0x1AFFFFFF), 2.dp.toPx()) },
                     contentAlignment = Alignment.Center) {
-                    Icon(Icons.phone, Cinema.text.copy(alpha = .45f), size = 64.dp)
+                    Icon(Icons.phone, Look.Dark.quiet, size = 64.dp)
                 }
             }
             Column(Modifier.weight(1f).padding(start = 40.dp)) {
-                val note = manrope(20, 400, Cinema.text.copy(alpha = .74f), line = 29)
+                val note = manrope(20, 400, Look.Dark.body, line = 29)
                 when {
                     !on -> BasicText(stringResource(R.string.phone_off), style = note)
                     state.address == null -> BasicText(stringResource(R.string.phone_no_network), style = note)
                     state.locked -> BasicText(stringResource(R.string.phone_locked), style = note)
                     else -> {
-                        BasicText(state.address.orEmpty().removePrefix("http://"), style = manrope(30, 600, Cinema.text, tabular = true),
+                        BasicText(state.address.orEmpty().removePrefix("http://"), style = manrope(30, 600, Look.Dark.text, tabular = true),
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         BasicText(stringResource(R.string.phone_code, state.code?.chunked(3)?.joinToString(" ") ?: "··· ···"),
-                            Modifier.padding(top = 12.dp), style = manrope(42, 700, Cinema.text, tabular = true, tracking = .04f),
+                            Modifier.padding(top = 12.dp), style = manrope(42, 700, Look.Dark.text, tabular = true, tracking = .04f),
                             maxLines = 1)
                         BasicText(stringResource(R.string.phone_how), Modifier.padding(top = 16.dp), style = note)
                     }

@@ -5,9 +5,6 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -64,9 +61,9 @@ import com.vesper.tv.player.SubtitleLayer
 import com.vesper.tv.player.SubtitleLook
 import com.vesper.tv.player.SubtitlePlace
 import com.vesper.tv.player.SubtitleSize
-import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.HelpBar
 import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.OptionChip
 import com.vesper.tv.ui.look.PaneHeader
 import com.vesper.tv.ui.look.SettingsSheet
@@ -109,18 +106,18 @@ private class LookRow<T>(val name: Int, val options: List<Pair<T, Int>>, val cho
  * Aspecto de los subtítulos (Ajustes › Reproducción) as a sheet of Vesper Home's over the artwork, in Ajustes' place: two
  * lines of dialogue over a still frame, drawn by the player's own subtitles' layer at their true size, and four rows of
  * choices as its pills, Tamaño, Color, Estilo and Posición. The focus along a row shows its choice in the sample at once;
- * OK keeps it, in the accent (the device keeps them, [PlaySettings], and the player reads them as each title starts). Up
- * and Down go to the next row's choice kept. Back closes the page. The look kept, in words, under its name.
+ * OK keeps it, its pill lighter (the device keeps them, [PlaySettings], and the player reads them as each title starts).
+ * Up and Down go to the next row's choice kept. Back closes the page. The look kept, in words, under its name. It comes
+ * as Ajustes' sheet goes, growing from [Motion.SHEET_FROM] as [shown] runs to 1, and goes as the sheet comes back; while it
+ * goes ([open] false) its pills take no focus.
  */
 @Composable
-internal fun SubtitleLookPage(onClose: () -> Unit) {
+internal fun SubtitleLookPage(shown: () -> Float, open: Boolean, onClose: () -> Unit) {
     val context = LocalContext.current
     val settings = remember { PlaySettings(context) }
     var kept by remember { mutableStateOf(settings.subtitleLook) }
     // What the focused choice would make of the look, shown in the sample while the focus is on it
     var tried by remember { mutableStateOf<SubtitleLook?>(null) }
-    var opened by remember { mutableStateOf(false) }
-    val alpha by animateFloatAsState(if (opened) 1f else 0f, tween(240, easing = FastOutSlowInEasing), label = "subtitles")
     val rows = listOf(
         LookRow(R.string.subtitle_size, SIZES, kept.size) { kept.copy(size = it) },
         LookRow(R.string.subtitle_color, COLORS, kept.color) { kept.copy(color = it) },
@@ -129,7 +126,6 @@ internal fun SubtitleLookPage(onClose: () -> Unit) {
     )
     val entries = remember { rows.map { FocusRequester() } }
     LaunchedEffect(Unit) {
-        opened = true
         awaitFrame()
         runCatching { entries.first().requestFocus() }
     }
@@ -138,12 +134,12 @@ internal fun SubtitleLookPage(onClose: () -> Unit) {
     Box(Modifier
         .fillMaxSize()
         .graphicsLayer {
-            this.alpha = alpha
+            alpha = shown()
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }
         .onPreviewKeyEvent { event ->
             if (event.key == Key.Back && event.type == KeyEventType.KeyDown) {
-                onClose()
+                if (open) onClose()
                 true
             } else false
         }
@@ -152,6 +148,11 @@ internal fun SubtitleLookPage(onClose: () -> Unit) {
         Column(Modifier
             .offset(SettingsSheet.LEFT.dp, SettingsSheet.TOP.dp)
             .size(SettingsSheet.WIDTH.dp, SettingsSheet.HEIGHT.dp)
+            .graphicsLayer {
+                val grow = 1f - Motion.zoom(1f - Motion.SHEET_FROM) * (1f - shown())
+                scaleX = grow
+                scaleY = grow
+            }
             .glass(SettingsSheet.RADIUS.dp)) {
             PaneHeader(stringResource(R.string.play_subtitle_look), subtitleLookValue(kept))
             SheetLine(SettingsSheet.headerLine)
@@ -164,7 +165,7 @@ internal fun SubtitleLookPage(onClose: () -> Unit) {
                 rows.forEachIndexed { index, row ->
                     @Suppress("UNCHECKED_CAST")
                     LookChoices(row as LookRow<Any>, entries[index], up = entries.getOrNull(index - 1),
-                        down = entries.getOrNull(index + 1), help = note, keys = keys,
+                        down = entries.getOrNull(index + 1), help = note, keys = keys, open = open,
                         onTry = { value -> tried = value?.let { row.changed(it) } },
                         onPick = { value ->
                             kept = row.changed(value)
@@ -179,16 +180,17 @@ internal fun SubtitleLookPage(onClose: () -> Unit) {
 }
 
 /**
- * A row of choices: its name, then its options as Vesper Home's pills, the one kept in the accent; focused, a pill is lit
- * and its choice tried in the sample ([onTry], null as the focus leaves the row). Up and Down go to the next row's kept
- * choice ([up], [down]); Left and Right stop at the row's ends. Its pills keep the page's columns, so the rows line up.
+ * A row of choices: its name, then its options as Vesper Home's pills, the one kept lighter; focused, a pill is lit and
+ * its choice tried in the sample ([onTry], null as the focus leaves the row). Up and Down go to the next row's kept
+ * choice ([up], [down]); Left and Right stop at the row's ends. Its pills keep the page's columns, so the rows line up;
+ * they take the focus only while the page is [open].
  */
 @Composable
 private fun LookChoices(row: LookRow<Any>, entry: FocusRequester, up: FocusRequester?, down: FocusRequester?, help: String,
-                       keys: String, onTry: (Any?) -> Unit, onPick: (Any) -> Unit) {
+                       keys: String, open: Boolean, onTry: (Any?) -> Unit, onPick: (Any) -> Unit) {
     Row(Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) onTry(null) }, verticalAlignment = Alignment.CenterVertically) {
         BasicText(stringResource(row.name), Modifier.width(NAME_W.dp).padding(start = 16.dp),
-            style = manrope(23, 500, Cinema.text.copy(alpha = .80f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            style = manrope(23, 500, Look.Dark.body), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(SettingsSheet.GRID_GAP.dp)) {
             row.options.forEachIndexed { index, (value, words) ->
                 val kept = value == row.chosen
@@ -197,6 +199,7 @@ private fun LookChoices(row: LookRow<Any>, entry: FocusRequester, up: FocusReque
                         .weight(1f)
                         .then(if (kept) Modifier.focusRequester(entry) else Modifier)
                         .focusProperties {
+                            canFocus = open
                             this.up = up ?: FocusRequester.Cancel
                             this.down = down ?: FocusRequester.Cancel
                             if (index == 0) left = FocusRequester.Cancel

@@ -1,9 +1,8 @@
 package com.vesper.tv.ui
 
 import android.content.Context
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -31,6 +30,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,7 +48,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -71,13 +70,13 @@ import com.vesper.tv.phone.PhoneService
 import com.vesper.tv.trakt.TraktShown
 import com.vesper.tv.ui.look.ArtUnder
 import com.vesper.tv.ui.look.Caps
-import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.HelpBar
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalSettingsBar
 import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.PaneGrid
 import com.vesper.tv.ui.look.PaneHeader
 import com.vesper.tv.ui.look.PaneList
@@ -278,12 +277,22 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             .focusable()
         ) {
             ArtUnder()
-            // Aspecto de los subtítulos takes the sheet's place: the sheet goes as it comes
-            val sheet by animateFloatAsState(if (subtitleLook) 0f else 1f, tween(240, easing = FastOutSlowInEasing), label = "sheet")
+            // A sheet opening (look.md 9): it grows from Motion.SHEET_FROM as the page fades in. Aspecto de los subtítulos
+            // takes its place: the sheet goes as the page comes, and comes back as the page goes
+            val opening = remember { Animatable(0f) }
+            LaunchedEffect(Unit) { opening.animateTo(1f, Motion.fade(Motion.PAGE_IN_MS)) }
+            val sheet = animateFloatAsState(if (subtitleLook) 0f else 1f, Motion.fade(), label = "sheet")
+            // The page stays while the sheet comes back, read as it starts and ends, not every frame
+            val pageStays by remember { derivedStateOf { sheet.value < 1f } }
             Row(Modifier
                 .offset(SettingsSheet.LEFT.dp, SettingsSheet.TOP.dp)
                 .size(SettingsSheet.WIDTH.dp, SettingsSheet.HEIGHT.dp)
-                .graphicsLayer { alpha = sheet }
+                .graphicsLayer {
+                    alpha = sheet.value
+                    val grow = 1f - Motion.zoom(1f - Motion.SHEET_FROM) * (1f - minOf(opening.value, sheet.value))
+                    scaleX = grow
+                    scaleY = grow
+                }
                 // Glass.Panel(sheet, 22f, glassTint(false), 235): a sheet's glass, never the top bar's (dense)
                 .glass(SettingsSheet.RADIUS.dp)) {
                 Rail(shown, inPanel, rows, railOpen, subtitleLook, onFocused = { section ->
@@ -328,7 +337,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     HelpBar()
                 }
             }
-            if (subtitleLook) SubtitleLookPage(onClose = {
+            if (subtitleLook || pageStays) SubtitleLookPage(shown = { 1f - sheet.value }, open = subtitleLook, onClose = {
                 subtitleLook = false
                 lookVersion++
             })
@@ -522,7 +531,7 @@ private fun AspectPanel(onLook: (Look) -> Unit, first: FocusRequester) {
 @Composable
 private fun AccentCard(theme: Theme) {
     val shown = remember(theme) { Look(theme) }
-    val label = manrope(21, 500, Cinema.text.copy(alpha = .86f))
+    val label = manrope(21, 500, Look.Dark.body)
     CompositionLocalProvider(LocalLook provides shown) {
         SettingCard {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -545,7 +554,7 @@ private fun AccentCard(theme: Theme) {
                     Box(Modifier.width(SAMPLE_W.dp)) {
                         Spacer(Modifier.size(170.dp, 6.dp).drawBehind {
                             val r = CornerRadius(3.dp.toPx())
-                            drawRoundRect(Color(0x40FFFFFF), cornerRadius = r)
+                            drawRoundRect(Look.Dark.track, cornerRadius = r)
                             drawRoundRect(shown.accent, size = Size(size.width * .48f, size.height), cornerRadius = r)
                         })
                     }
@@ -567,9 +576,9 @@ private fun AboutPane() {
         PaneSection(stringResource(R.string.settings_about_credits), "v${BuildConfig.VERSION_NAME}", first = true, grid = true)
         SettingCard {
             Column(Modifier.weight(1f)) {
-                Wordmark(52, 8, Cinema.text, glow = StarGlow(10f, 2f, .75f), light = look.light)
+                Wordmark(52, 8, Look.Dark.text, glow = StarGlow(10f, 2f, .75f), light = look.light)
                 BasicText(stringResource(R.string.section_about_note, BuildConfig.VERSION_NAME), Modifier.padding(top = 22.dp),
-                    style = manrope(20, 400, Cinema.text.copy(alpha = .76f), line = 29))
+                    style = manrope(20, 400, Look.Dark.body, line = 29))
             }
         }
     }
