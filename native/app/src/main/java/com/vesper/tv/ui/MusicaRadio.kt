@@ -162,7 +162,7 @@ internal fun RadioSonando(onBack: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(MUSIC_ROUND_GAP.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundAction(stringResource(if (on) R.string.music_pause else R.string.music_play), if (on) Icons.pause else Icons.play,
                     onClick = { MusicHub.toggle() },
-                    modifier = Modifier.focusRequester(playButton).focusProperties { left = FocusRequester.Cancel })
+                    modifier = Modifier.focusRequester(playButton).focusProperties { left = FocusRequester.Cancel }, first = true)
                 RoundAction(stringResource(R.string.music_stop), MusicIcons.stop, onClick = {
                     MusicHub.stop()
                     onBack()

@@ -232,7 +232,7 @@ private fun SonandoContent(onBack: () -> Unit, onOpen: (MusicView) -> Unit) {
             val toBar = Modifier.focusProperties { up = bar }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 RoundAction(stringResource(R.string.music_previous), MusicIcons.previous, onClick = { MusicHub.previous() },
-                    modifier = Modifier.focusProperties { left = FocusRequester.Cancel }.then(toBar))
+                    modifier = Modifier.focusProperties { left = FocusRequester.Cancel }.then(toBar), first = true)
                 RoundAction(stringResource(if (MusicHub.playing) R.string.music_pause else R.string.music_play),
                     if (MusicHub.playing) Icons.pause else Icons.play, onClick = { MusicHub.toggle() },
                     modifier = Modifier.focusRequester(playButton).then(toBar))
