@@ -791,7 +791,7 @@ private fun SoftArt() {
     Spacer(Modifier.fillMaxSize().drawBehind {
         val now = frost.now
         val before = frost.before
-        val mix = frost.mix.value
+        val mix = frost.mix
         val to = IntSize(size.width.roundToInt(), size.height.roundToInt())
         before?.let { drawImage(it, dstSize = to, alpha = if (now == null) 1f - mix else 1f, filterQuality = FilterQuality.Low) }
         now?.let { drawImage(it, dstSize = to, alpha = mix, filterQuality = FilterQuality.Low) }

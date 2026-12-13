@@ -69,6 +69,7 @@ import com.vesper.tv.ui.look.barWords
 import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaGlass
 import com.vesper.tv.ui.look.topGlass
+import com.vesper.tv.ui.look.PlayingBars
 
 /**
  * What the capsule's Sonando mark opens: Sonando ahora over the place on show (MainActivity gives it), or inside Música
@@ -411,7 +412,7 @@ private fun MusicPart(song: Song, queued: Boolean, shown: () -> Float, before: F
             .barCapsule(markLift)
             .padding(start = PILL_START.dp, end = PILL_END.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BarGlyph(MusicIcons.playing, 24.dp, if (MusicHub.playing) look.accent else look.meta)
+            PlayingBars(24.dp, if (MusicHub.playing) look.accent else look.meta, moving = MusicHub.playing, shadow = true)
             BasicText(stringResource(R.string.music_now_mark, song.title), style = barWords(26),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = WORDS_MAX.dp))
         }

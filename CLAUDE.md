@@ -173,6 +173,7 @@ Traps:
 - On Inicio's hero, Left steps the carousel back, and Up reaches ¿Qué vemos?, whose OK opens Google's recogniser (it listens to the room). Reach the rail from the apps row: Down, then Left.
 - The TV has a second Android user (userId 10). dumpsys package lists a grant per user: check user 0's.
 - While music plays, Vesper holds Secure sleep_timeout at -1 (music/), and puts the household's value back afterwards.
+- Ajustes › Reposo writes System screen_off_timeout (Atenuar tras), Secure sleep_timeout (Apagar la tele tras) and the screensaver's settings (screensaver_enabled, screensaver_activate_on_sleep, screensaver_components). They are the household's: read them before a test and put them back after.
 - The daily pass (AI rows, Próximamente, covers, the guide) runs while the TV is idle. A fresh install shows those parts only later, so judge them after it ran. On Inicio, report rows by counts, never titles.
 
 ## Workflow

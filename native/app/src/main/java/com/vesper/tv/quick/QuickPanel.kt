@@ -229,8 +229,9 @@ private fun Tiles(state: QuickState, sleep: SleepState?, soundbar: Soundbar?, ac
                   now: LocalDateTime, weather: String?, focusBluetooth: Boolean, takeFocus: Boolean, onBluetooth: () -> Unit) {
     val first = remember { FocusRequester() }
     val bluetoothTile = remember { FocusRequester() }
-    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(KEEP.dp)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+    val scroll = rememberScrollState()
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(KEEP.dp, scroll = scroll)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(scroll)
             .padding(start = VideoSheet.PAD.dp, top = PAD_TOP.dp, end = VideoSheet.PAD.dp, bottom = PAD_BOTTOM.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = TILE_INSET.dp, end = TILE_INSET.dp, bottom = 24.dp),
                 verticalAlignment = Alignment.Bottom) {

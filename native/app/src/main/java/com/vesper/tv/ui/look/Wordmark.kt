@@ -41,7 +41,8 @@ fun Wordmark(size: Int, star: Int, color: Color, modifier: Modifier = Modifier, 
         TextStyle(fontFamily = Fonts.family(NAME_WEIGHT), fontWeight = FontWeight(NAME_WEIGHT), fontSize = size.sp,
             lineHeight = size.sp, letterSpacing = (-0.02f).em, color = color,
             // CSS puts a line's leading half above and half below the text
-            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+            textMotion = MOVING)
     }
     // From the line's middle up to the star's: Manrope's capitals start CAP_TOP of the size under the line box's top, and
     // the star's middle lies a 64th of the size less than its radius under them (the banner's 4 px at 64)

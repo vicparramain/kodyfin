@@ -328,7 +328,7 @@ internal fun LiveControls(playback: Playback, rest: FocusRequester) {
                         modifier = Modifier.focusRequester(pill).focusProperties { canFocus = open }, onGlass = true, iconAfter = true)
                 }
                 SheetLine(SettingsSheet.headerLine)
-                CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(KEEP.dp)) {
+                CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(KEEP.dp, list = listState)) {
                     LazyColumn(state = listState,
                         modifier = Modifier
                             .padding(start = (VideoSheet.PAD - ROOM).dp)

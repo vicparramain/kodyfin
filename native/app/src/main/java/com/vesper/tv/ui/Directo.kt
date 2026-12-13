@@ -354,11 +354,12 @@ internal fun DirectoContent(channels: List<Channel>, guide: Guide, favourites: F
             // the screen's edges as the rows change under it, as the focused one is; OK takes the focus to its row
             val shownGroup = rows.getOrNull(focusedRow)?.first
             LaunchedEffect(shownGroup) { shownGroup?.let { chipSight[it] }?.bringIntoView() }
-            CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(GUTTER.dp)) {
+            val chipsScroll = rememberScrollState()
+            CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(GUTTER.dp, scroll = chipsScroll)) {
                 Row(Modifier
                     .offset(y = CHIPS_Y.dp)
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
+                    .horizontalScroll(chipsScroll)
                     .padding(horizontal = GUTTER.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     rows.forEachIndexed { index, (group, _) ->

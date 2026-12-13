@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -51,7 +52,15 @@ internal fun manrope(size: Int, weight: Int, color: Color, line: Int? = null, tr
     fontFeatureSettings = if (tabular) "tnum" else null,
     // CSS puts a line's extra height half above and half below the text
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+    textMotion = MOVING,
 )
+
+/**
+ * Every piece grows as it takes the focus (a graphics layer's scale), and text drawn for standing still snaps each glyph to
+ * a whole pixel at each step of the zoom, so the letters jumped about one by one (the household, 13 December 2026): drawn
+ * for motion (no hinting, glyphs at subpixel places, scaled linearly) they grow together, as one picture.
+ */
+internal val MOVING = TextMotion.Animated
 
 /** The boards' text styles (docs/redesign/vesper.css), in a [Look]'s colours. */
 class Styles(look: Look) {

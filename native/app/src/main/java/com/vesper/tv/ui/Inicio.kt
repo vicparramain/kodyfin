@@ -200,11 +200,13 @@ import androidx.compose.runtime.derivedStateOf
 import android.content.Context
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.res.pluralStringResource
 import com.vesper.tv.ai.BuscarAsk
 import com.vesper.tv.marathon.Marathons
 import com.vesper.tv.marathon.PlanWords
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import com.vesper.tv.ai.Plain
 import com.vesper.tv.jellyfin.InicioRows
@@ -248,6 +250,7 @@ import com.vesper.tv.ui.look.SpotButton
 import com.vesper.tv.ui.look.SpotDots
 import com.vesper.tv.ui.look.eveningTone
 import com.vesper.tv.ui.look.homeShade
+import com.vesper.tv.ui.look.homeShadeOpen
 import com.vesper.tv.ui.look.shelvesScrim
 
 /**
@@ -579,6 +582,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
             shownRows(context, ordered)
         }
     }
+    /** The rows now, for the effects that outlive a composition (the focus's, the fills'). */
+    val rowsNow by rememberUpdatedState(rows)
     // What is on is read at this time, again every half minute (the shots hold it still)
     val liveTime = liveClock ?: rememberLiveNow()
     /** The app Mover carries along the dock, and the dock as it was, for Back. */
@@ -603,7 +608,10 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
     /** The notice of what came from Mi lista's titles from elsewhere, held longer. */
     var arrival by remember { mutableStateOf<String?>(null) }
     val firstRowItem = 2
-    val top = focusedItem < firstRowItem
+    // The focus's state is read through derived states and in effects, never in the page's body: a press along the shelves
+    // composes again only what shows it (the cards, then the spotlight once it rests). Read in the body, every press composed
+    // the whole page again, every row with it, 20 to 30 ms on the TV, a frame or two lost each time (13 December 2026)
+    val top by remember { derivedStateOf { focusedItem < firstRowItem } }
     /** The shelves are open while the focus is in them (HomeActivity.setShelvesOpen). */
     val open = !top
     /** [open] read where the focus asks for it (the cards' and the dock's focus properties): opening composes no row again. */
@@ -702,28 +710,32 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
 
     // The spotlight tells the first card at once as the shelves open, then a card only once the focus rests on it: until 8
     // December 2026 the hero followed every press until the first rest, and a walk along a row rebuilt it at each card
-    LaunchedEffect(focusedTitle, focusedRank, top) {
-        if (top) {
-            restedTitle = null
-            restedRank = null
-            return@LaunchedEffect
+    LaunchedEffect(Unit) {
+        snapshotFlow { Triple(focusedTitle, focusedRank, top) }.collectLatest { (title, rank, atTop) ->
+            if (atTop) {
+                restedTitle = null
+                restedRank = null
+                return@collectLatest
+            }
+            if (restedTitle != null) delay(SPOT_REST_MS)
+            restedTitle = title
+            restedRank = rank
         }
-        if (restedTitle != null) delay(SPOT_REST_MS)
-        restedTitle = focusedTitle
-        restedRank = focusedRank
     }
     // The backdrops the spotlight may tell next, into the disk cache once the focus rests on a card: the next cards along
     // its row, the one before, and where Up and Down land (BackdropsAhead)
-    LaunchedEffect(focusedItem, focusedIndex, top) {
-        if (top) return@LaunchedEffect
-        delay(BACKDROPS_AHEAD_AFTER_MS)
-        val rowIndex = focusedItem - firstRowItem
-        val row = rows.getOrNull(rowIndex) ?: return@LaunchedEffect
-        val along = listOf(focusedIndex + 1, focusedIndex + 2, focusedIndex + 3, focusedIndex - 1)
-            .mapNotNull { row.titles.getOrNull(it) }
-        val across = listOf(rowIndex + 1, rowIndex - 1).mapNotNull { rows.getOrNull(it) }
-            .mapNotNull { near -> near.titles.getOrNull(rowFocus[near.key]?.current ?: 0) }
-        BackdropsAhead.ask(context, (along + across).mapNotNull { it.backdrop })
+    LaunchedEffect(Unit) {
+        snapshotFlow { Triple(focusedItem, focusedIndex, top) }.collectLatest { (item, index, atTop) ->
+            if (atTop) return@collectLatest
+            delay(BACKDROPS_AHEAD_AFTER_MS)
+            val rowsAt = rowsNow
+            val rowIndex = item - firstRowItem
+            val row = rowsAt.getOrNull(rowIndex) ?: return@collectLatest
+            val along = listOf(index + 1, index + 2, index + 3, index - 1).mapNotNull { row.titles.getOrNull(it) }
+            val across = listOf(rowIndex + 1, rowIndex - 1).mapNotNull { rowsAt.getOrNull(it) }
+                .mapNotNull { near -> near.titles.getOrNull(rowFocus[near.key]?.current ?: 0) }
+            BackdropsAhead.ask(context, (along + across).mapNotNull { it.backdrop })
+        }
     }
     // Under a page or the player Inicio waits as it was: not drawn, its carousel still, and its focus back where it was
     // as it shows again
@@ -785,7 +797,6 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
     // or not ([FillTurn]); one light request a library, none for the channels (what En directo keeps) or the other parts'
     // items (theirs)
     val coveredNow by rememberUpdatedState(covered)
-    val rowsNow by rememberUpdatedState(rows)
     LaunchedEffect(data) {
         val shownAt = SystemClock.uptimeMillis()
         val app = context.applicationContext
@@ -863,11 +874,17 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
     LaunchedEffect(pick, picks) { picks.getOrNull(pick)?.let { DreamStore.lastPick = it.id.toString() } }
     // The focused title stands in only for the frame before the effect above takes it as rested
     // A series the household follows says when its next episode comes, whichever row its card is in (Kodyfin's Próximamente)
-    val subject: Title? = (if (top) picks.getOrNull(pick) else restedTitle ?: focusedTitle)?.let { shown ->
-        if (top || shown.coming != null || shown.kind != Kind.SERIES) shown
-        else data.coming[shown.id]?.let { shown.copy(coming = it) } ?: shown
+    // Derived states, read only by the canvas, the atmosphere and the spotlight's words (InicioCanvas, InicioWords): the
+    // focus resting on a card composes those again, never the page
+    val subject = remember(picks, data) {
+        derivedStateOf {
+            (if (top) picks.getOrNull(pick) else restedTitle ?: focusedTitle)?.let { shown ->
+                if (top || shown.coming != null || shown.kind != Kind.SERIES) shown
+                else data.coming[shown.id]?.let { shown.copy(coming = it) } ?: shown
+            }
+        }
     }
-    val subjectRank: Int? = if (top) null else if (restedTitle != null) restedRank else focusedRank
+    val subjectRank = remember { derivedStateOf { if (top) null else if (restedTitle != null) restedRank else focusedRank } }
 
     // The shelves move only here: the focused row's heading to the shelves' top, under the spotlight, the same line for
     // every row whatever its height; again as a row above it changes (a card's menu emptied one), never as one under it
@@ -876,13 +893,13 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
     // rows lagged and crept
     val heights = remember(rows) { rows.map { shelfHeight(it) } }
     val heightsNow by rememberUpdatedState(heights)
-    val above = remember(heights, focusedItem) { heights.take((focusedItem - firstRowItem).coerceAtLeast(0)) }
     /** Where the last glide was going: what is left of it as the next press comes is how far behind the column is. */
     val glidingTo = remember { intArrayOf(0) }
-    LaunchedEffect(focusedItem, above) {
-        if (focusedItem < firstRowItem) return@LaunchedEffect
-        val index = focusedItem - firstRowItem
-        if (index !in heightsNow.indices) return@LaunchedEffect
+    /** The glide to [item]'s row, the rows [above] it this high. */
+    suspend fun glideTo(item: Int, above: List<Int>) {
+        if (item < firstRowItem) return
+        val index = item - firstRowItem
+        if (index !in heightsNow.indices) return
         val target = with(density) { above.sumOf { it.dp.roundToPx() } }
         val now = with(density) { heightsNow.take(listState.firstVisibleItemIndex).sumOf { it.dp.roundToPx() } } +
             listState.firstVisibleItemScrollOffset
@@ -890,6 +907,11 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
         glidingTo[0] = target
         ShelvesGlide.run(listState, from = now.toFloat(), to = target.toFloat(),
             farPx = step + with(density) { ShelvesGlide.LAG.dp.toPx() }, instant = Motion.less)
+    }
+    // Again as the focused item changes, or a row above it does (a card's menu emptied one); never as one under it fills
+    LaunchedEffect(Unit) {
+        snapshotFlow { focusedItem to heightsNow.take((focusedItem - firstRowItem).coerceAtLeast(0)) }
+            .collectLatest { (item, above) -> glideTo(item, above) }
     }
 
     /** OK on a title of the household's services: its app on the TV, on the title's search where it has one. */
@@ -1085,39 +1107,21 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
             }
         }
     ) {
-        if (Tuning.on("hero")) {
-            // The canvas: the artwork full screen, under everything (Vesper Home's)
-            Box(Modifier.fillMaxSize()) {
-                // The apps alone (Ahora no): the wizard's sky at the top, where the carousel's pick would be
-                if (appsOnly) AloneSky(shown = top)
-                // A channel of Ahora en directo: what is on, else the channel's tone, as Directo's hero
-                val channel = (subject?.special as? LiveMark)?.let { liveNow?.channel(it.channel) }
-                if (channel != null && !top) {
-                    LiveBackdrop(Schedule.now(liveNow?.guide?.get(channel.key).orEmpty(), liveTime)?.art, channel.tone, 1080)
-                } else EveningBackdrop(subject?.backdrop, subject?.art, evening)
-            }
-        }
-        if (Tuning.on("scrims")) {
-            // Vesper Home's fade in the theme's ground (Shade), baked once a theme; over the open shelves its darker scrim
-            val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
-            shade?.let { ScreenLayer(it) }
-            ScreenLayer(remember { shelvesScrim() }) { shelvesShown }
-        }
+        // The canvas: the artwork full screen, under everything (Vesper Home's)
+        if (Tuning.on("hero")) InicioCanvas(subject, top, appsOnly, liveNow, liveTime, evening)
+        // Vesper Home's fade in the theme's ground (Shade), baked once a theme; over the open shelves its darker scrim, the
+        // two baked as one while the shelves stay open
+        if (Tuning.on("scrims")) InicioShade(look) { shelvesShown }
         // Vesper Home's atmosphere (Ajustes › Pantalla y aspecto) over the artwork, under the words, the dock and the shelves:
         // out of sight under a card's menu, and drawing less while the spotlight changes title (ui/look/AtmosphereLayer.kt)
-        com.vesper.tv.ui.look.AtmosphereLayer(hidden = menuShown, stir = subject?.id)
+        InicioAtmosphere(subject, hidden = menuShown)
         // The spotlight's words: the carousel's pick at the top, the focused card's over the open shelves, smaller and higher;
         // a title's with its plot (an episode's its own), as before the redo (the household, 13 December 2026)
-        val spot: SpotText? = when {
-            subject == null || appsOnly && top -> null
-            top -> pickSpot(subject, tonight != null && subject.id == tonight.id, withPlot = true)
-            else -> cardSpot(subject, subjectRank, liveNow, liveTime)
-        }
         if (Tuning.on("heroinfo")) {
             Box(Modifier.fillMaxWidth().height(SPOT_REST_BOTTOM.dp).graphicsLayer {
                 translationY = -(SPOT_REST_BOTTOM - SPOT_COMPACT_BOTTOM).dp.toPx() * compact
             }) {
-                Spotlight(spot, compact = open, modifier = Modifier.align(Alignment.BottomStart))
+                InicioWords(subject, subjectRank, top, appsOnly, tonight, liveNow, liveTime, Modifier.align(Alignment.BottomStart))
             }
         }
         // Más info and the carousel's dots under the pick (HomeActivity's spot row), at rest only; nothing to open, none
@@ -2239,23 +2243,28 @@ fun HeroBackdrop(url: String?, standIn: String? = null, tone: ColorFilter? = nul
         val loading = async { heroPicture(context, url, standIn) }
         // The glass's frost, from a small copy of the same picture in Coil's cache
         val frosting = async { if (frost != null && url != null) Frost.of(context, url) else null }
-        // A fade the last change left halfway ends while the next picture loads, never cut
+        // A fade the last change left halfway ends while the next picture loads, never cut, the glass's with it
         if (fade.value < 1f) {
             fade.animateTo(1f, tween(((1f - fade.value) * fadeMs).toInt()))
             under = null
         }
+        frost?.settle()
         val next = loading.await()
         // Nothing to tell and nothing on show: the page's ground stays
         if (next == null && over == null) return@LaunchedEffect
         // The frost follows the picture: a wash's from its own few soft pixels
         val nextFrost = if (next?.wash == true) Frost.of(next.picture) else frosting.await()
-        launch { frost?.show(nextFrost, next?.takeIf { !it.wash }?.picture) }
+        // The glass takes the new colour as the picture comes, frame for frame: both ride this one fade
         fade.snapTo(0f)
+        frost?.follow(nextFrost, next?.takeIf { !it.wash }?.picture) { fade.value }
         under = over
         over = next
         fade.animateTo(1f, tween(fadeMs))
         under = null
+        frost?.settle()
     }
+    // Gone halfway through a fade (another page, the screensaver), it leaves the glass whole on the frost it was showing
+    DisposableEffect(frost) { onDispose { frost?.settle() } }
     /**
      * How much of [layer] shows now, by what it is now: the next picture fades in, the last stays whole under it, or under
      * a wash (which lets it through) or nothing fades away itself; one on its way out, nothing. Read where each picture is
@@ -2286,6 +2295,62 @@ fun HeroBackdrop(url: String?, standIn: String? = null, tone: ColorFilter? = nul
                 })
         }
     }
+}
+
+/**
+ * Inicio's canvas for [subject] ([HeroBackdrop], a channel's [LiveBackdrop], the apps alone's sky): composed again as the
+ * subject changes, without the page.
+ */
+@Composable
+private fun InicioCanvas(subject: State<Title?>, top: Boolean, appsOnly: Boolean, liveNow: LiveNow?, liveTime: Long,
+                         evening: Boolean) {
+    Box(Modifier.fillMaxSize()) {
+        // The apps alone (Ahora no): the wizard's sky at the top, where the carousel's pick would be
+        if (appsOnly) AloneSky(shown = top)
+        val shown = subject.value
+        // A channel of Ahora en directo: what is on, else the channel's tone, as Directo's hero
+        val channel = (shown?.special as? LiveMark)?.let { liveNow?.channel(it.channel) }
+        if (channel != null && !top) {
+            LiveBackdrop(Schedule.now(liveNow?.guide?.get(channel.key).orEmpty(), liveTime)?.art, channel.tone, 1080)
+        } else EveningBackdrop(shown?.backdrop, shown?.art, evening)
+    }
+}
+
+/**
+ * Inicio's shade and, as the shelves open, their scrim fading in over it ([shown], 0 to 1); open, the two as one picture
+ * ([homeShadeOpen]), a full-screen layer less for the GPU each frame the shelves move.
+ */
+@Composable
+private fun InicioShade(look: Look, shown: () -> Float) {
+    val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
+    val open by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShadeOpen(look) } }
+    val whole by remember { derivedStateOf { shown() >= 1f } }
+    val scrim = remember { shelvesScrim() }
+    val both = open
+    if (whole && both != null) ScreenLayer(both)
+    else {
+        shade?.let { ScreenLayer(it) }
+        ScreenLayer(scrim, shown)
+    }
+}
+
+/** The atmosphere over Inicio's canvas, drawing less as [subject] changes title (AtmosphereLayer's stir). */
+@Composable
+private fun InicioAtmosphere(subject: State<Title?>, hidden: Boolean) {
+    com.vesper.tv.ui.look.AtmosphereLayer(hidden = hidden, stir = subject.value?.id)
+}
+
+/** The spotlight's words for [subject]: the carousel's pick at the [top], else the focused card's, compact. */
+@Composable
+private fun InicioWords(subject: State<Title?>, rank: State<Int?>, top: Boolean, appsOnly: Boolean, tonight: Title?,
+                        liveNow: LiveNow?, liveTime: Long, modifier: Modifier) {
+    val shown = subject.value
+    val spot: SpotText? = when {
+        shown == null || appsOnly && top -> null
+        top -> pickSpot(shown, tonight != null && shown.id == tonight.id, withPlot = true)
+        else -> cardSpot(shown, rank.value, liveNow, liveTime)
+    }
+    Spotlight(spot, compact = !top, modifier = modifier)
 }
 
 /** A picture of the hero, and whether it is a title's wash, drawn at [WASH_ALPHA] over the page's ground so it stays quiet. */

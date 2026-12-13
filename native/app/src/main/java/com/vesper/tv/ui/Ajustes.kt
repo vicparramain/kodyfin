@@ -398,11 +398,12 @@ private fun Rail(shown: Section, inPanel: Boolean, rows: Map<Section, FocusReque
         RailBrand(stringResource(R.string.settings_brand), "v${BuildConfig.VERSION_NAME}",
             Modifier.padding(start = 32.dp, top = 32.dp, end = 28.dp, bottom = 24.dp))
         SheetLine(SettingsSheet.railLine)
-        CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(24.dp)) {
+        val railScroll = rememberScrollState()
+        CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(24.dp, scroll = railScroll)) {
             Column(Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(railScroll)
                 .padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 20.dp)
                 .focusGroup()) {
                 for (section in Section.entries) {

@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -203,7 +204,7 @@ fun Modifier.homeGlass(radius: Dp, tint: Color, blur: Int, edge: Color = Color.T
 private fun DrawScope.frostIn(frost: Frost, spot: PanelSpot, outline: Path, alpha: Float) {
     val now = frost.now
     val before = frost.before
-    val mix = frost.mix.value
+    val mix = frost.mix
     val offset = IntOffset((-spot.left / spot.scale).roundToInt(), (-spot.top / spot.scale).roundToInt())
     val whole = IntSize((spot.window.width / spot.scale).roundToInt(), (spot.window.height / spot.scale).roundToInt())
     clipPath(outline) {
@@ -460,6 +461,36 @@ fun shelvesScrim(): ImageBitmap = HomeBaked.of("shelves") {
         (byteOf(a, 0, y) shl 24) or 0x06080C
     }
     Bitmap.createBitmap(1, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, 1, 0, 0, 1, h) }
+}
+
+/**
+ * [homeShade] with [shelvesScrim] laid over it, baked as one picture for the open shelves at rest: two full-screen layers
+ * made one, which the TV's GPU blends a frame for every frame the shelves move (13 December 2026: the two cost Inicio's
+ * walks most of their late frames). Composited as the screen lays the two, at the shade's size, both stretched alike.
+ */
+fun homeShadeOpen(look: Look): ImageBitmap = HomeBaked.of("shade-open-${look.theme}") {
+    val shade = homeShade(look).asAndroidBitmap()
+    val scrim = shelvesScrim().asAndroidBitmap()
+    val w = shade.width
+    val h = shade.height
+    val under = IntArray(w * h)
+    shade.getPixels(under, 0, w, 0, 0, w, h)
+    val over = IntArray(scrim.height)
+    scrim.getPixels(over, 0, 1, 0, 0, 1, scrim.height)
+    val pixels = IntArray(w * h)
+    for (y in 0 until h) {
+        val c = over[(y * scrim.height / h).coerceAtMost(scrim.height - 1)]
+        val ac = (c ushr 24) / 255f
+        for (x in 0 until w) {
+            val s = under[y * w + x]
+            val asl = (s ushr 24) / 255f * (1f - ac)
+            val a = ac + asl
+            if (a <= 0f) continue
+            fun channel(shift: Int) = ((((c shr shift) and 255) * ac + ((s shr shift) and 255) * asl) / a).roundToInt().coerceIn(0, 255)
+            pixels[y * w + x] = ((a * 255f).roundToInt().coerceIn(0, 255) shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
+        }
+    }
+    Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, w, 0, 0, w, h) }
 }
 
 /**

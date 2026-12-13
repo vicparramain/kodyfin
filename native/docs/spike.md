@@ -4907,6 +4907,45 @@ What to see on the TV, in order:
 6. Menos animaciones on: Ambiente says «Apagado con Menos animaciones», Inicio has none; off again.
 7. Back to Según el tiempo, the household's.
 
+## The household's second look at the redo (13 December 2026: built, not yet seen on the TV)
+
+What the household found on the TV on 13 December, after the night's redo, and what changed (besides the agents'
+sections: Inicio's plot, one poster size and the ficha's rows, Ambiente, the dim and Ajustes › Reposo):
+- **Panel rápido read badly** («tan transparente que cuesta leerlo»): it draws over other apps, so no blur reaches it.
+  Its card is now 90 % of the glass's tint over a 55 % dim (quick/QuickPanel.kt), the player's panels keep their 64 %.
+- **The letters jumped about as a piece grew** («las letras saltan y bailan de manera errática»): every focus zoom is a
+  graphics layer's scale, and text drawn for standing still snapped each glyph to a whole pixel at each step. All of
+  Vesper's text is now drawn for motion (`TextMotion.Animated` in `manrope`, the Wordmark and a live channel's word).
+- **A list came back up without its heading** (the photo of the audio panel: «AUDIO» half under the panel's top): a
+  list kept a little room over the focused row and no more. `KeepRoom` now rests a list at its start, or its end, when
+  the focused row shows whole there (KeepRoomTest), for the player's panels, Panel rápido, a live channel's list,
+  Ajustes' rail and panes and Directo's groups.
+- **The glass took the new colour late** («tardan un poco en coger el color de atrás… parece un redibujado»): the
+  canvas and the glass's frost faded apart. A live channel's frost was even made after its picture began to fade,
+  and a fade cut short by the next press left the glass half-way, then jumped. Now the frost is made first and rides
+  the canvas's own fade, frame for frame (`Frost.follow`): Inicio's `HeroBackdrop`, `LiveBackdrop` and Música's
+  `MusicLight`, whose cover light and frost now come in one fade too (it used to appear as it loaded).
+- **Inicio's shelves felt slow, with odd jumps.** Measured on the TV (8 Downs, a press every 0.6 s, switches off one at
+  a time): 15 late frames of 322, the GPU 12 ms a frame (p99 22), the UI thread's worst 25 to 30 ms. Without the
+  shade and the shelves' scrim the GPU was a steady 10 ms (p99 11). Two changes:
+  - the open shelves' shade and scrim are one baked picture at rest (`homeShadeOpen`): a full-screen layer less;
+  - the focus's state is read in derived states and effects, never in Inicio's body: a press composes again only the
+    cards, and the focus resting composes the canvas, the atmosphere and the words alone (`InicioCanvas`,
+    `InicioAtmosphere`, `InicioWords`). Before, each press and each rest composed the whole page, every row again.
+- **The mark of what plays moves** («podría moverse como si fuera un gráfico de sonido real»): `PlayingBars`, three
+  bars swaying as a sound's levels about 15 steps a second while it plays, on Sonando's capsule, the cards, the lists
+  and Inicio en reposo; still when paused or with Menos animaciones.
+
+What to see on the TV, in order:
+1. Inicio, shelves open, a walk of Downs and Ups: the rows glide without a stop; `tvspike.py`'s measure (or the lead's
+   abtest) against the numbers above.
+2. A card's backdrop changing: the clock's capsule, the round buttons and ¿Qué vemos? change colour with it, not after.
+   The same on a channel of Ahora en directo, and in Música moving along a row.
+3. Any button or card taking the focus: its words grow in one piece.
+4. The player's audio and subtitles panel: down to Buscar subtítulos and back up, «AUDIO» whole at the top.
+5. Panel rápido over an app: its words read clearly.
+6. A song playing: Sonando's bars move; paused, they settle.
+
 ## The look: Vesper Home's (chosen 12 December 2026; every screen redone on 13 December and installed that morning: Inicio, Ajustes, the screensaver, Mi lista, Películas, Directo, Música and Juegos seen on the TV, the rest not yet)
 
 The household tired of the tvOS look: dated and too «manual», Ajustes above all. On 12 December they chose

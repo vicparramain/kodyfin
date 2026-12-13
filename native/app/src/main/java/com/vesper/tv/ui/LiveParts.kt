@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -81,7 +82,6 @@ import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
@@ -249,7 +249,7 @@ private const val LIBRARY_WORD_FROM = 44
 private fun LibraryWord(word: String, max: Int, modifier: Modifier = Modifier) {
     val style = remember {
         TextStyle(fontFamily = Fonts.family(700), fontWeight = FontWeight(700), letterSpacing = (-0.02f).em,
-            color = Look.Dark.text, textAlign = TextAlign.Center)
+            color = Look.Dark.text, textAlign = TextAlign.Center, textMotion = com.vesper.tv.ui.look.MOVING)
     }
     BasicText(word, style = style, maxLines = 1, softWrap = false, modifier = modifier,
         autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = max.sp, stepSize = .5.sp))
@@ -280,18 +280,24 @@ internal fun LiveBackdrop(art: String?, tone: Int, height: Int) {
         }
         val next = loaded ?: withContext(Dispatchers.Default) { Baked.liveTone(tone, 1920, height, scale) }
         if (next === over) return@LaunchedEffect
-        // The glass's frost follows the canvas: a small copy of the same picture from Coil's cache, else the tone's
-        if (frost != null) launch {
-            val frosted = if (loaded != null) Frost.of(context, url) else Frost.of(next)
-            frost.show(frosted, loaded)
+        // The glass's frost follows the canvas: a small copy of the same picture from Coil's cache, else the tone's, made
+        // before the fade, which the glass then rides frame for frame (made apart, it came a moment after the picture)
+        val frosted = when {
+            frost == null -> null
+            loaded != null && url != null -> Frost.of(context, url)
+            else -> Frost.of(next)
         }
         if (fade.value < 1f) fade.snapTo(1f)
+        frost?.settle()
         fade.snapTo(0f)
+        frost?.follow(frosted, loaded) { fade.value }
         under = over
         over = next
         fade.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
         under = null
+        frost?.settle()
     }
+    DisposableEffect(frost) { onDispose { frost?.settle() } }
     Box(Modifier.fillMaxSize()) {
         under?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
         over?.let {

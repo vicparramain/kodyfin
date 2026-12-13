@@ -152,7 +152,7 @@ private const val LIST_TOP = 8
 @Composable
 internal fun PanelColumn(content: @Composable ColumnScope.() -> Unit) {
     val scroll = rememberScrollState()
-    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp)) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp, scroll = scroll)) {
         Column(Modifier.fillMaxWidth().fadedEdges(scroll).verticalScroll(scroll).padding(top = PANEL_TOP.dp, bottom = PANEL_BOTTOM.dp),
             content = content)
     }
@@ -273,7 +273,7 @@ private fun SeasonList(seasons: List<Season>, shown: java.util.UUID?, pill: Focu
     val focus = remember { FocusRequester() }
     val start = seasons.indexOfFirst { it.id == shown }.coerceAtLeast(0)
     val state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0))
-    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp)) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp, list = state)) {
         LazyColumn(Modifier.fillMaxWidth().fadedEdges(state), state = state,
             contentPadding = PaddingValues(top = LIST_TOP.dp, bottom = PANEL_BOTTOM.dp)) {
             itemsIndexed(seasons, key = { _, it -> it.id }) { index, item ->
@@ -314,7 +314,7 @@ private fun EpisodeList(list: List<Episode>, controls: Controls, playback: Playb
     val state = rememberLazyListState(initialFirstVisibleItemIndex = top.coerceAtLeast(0))
     val focus = remember { FocusRequester() }
     // Up from the first one goes to the season's pill, or nowhere (the resting place is up there too)
-    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp)) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp, list = state)) {
         LazyColumn(Modifier.fillMaxWidth().fadedEdges(state), state = state,
             contentPadding = PaddingValues(top = LIST_TOP.dp, bottom = PANEL_BOTTOM.dp)) {
             itemsIndexed(list, key = { _, it -> it.id }) { index, episode ->
@@ -459,7 +459,7 @@ internal fun AnimatedVisibilityScope.ChaptersPanel(controls: Controls, playback:
         Column(Modifier.fillMaxWidth().padding(top = PANEL_TOP.dp)) {
             BasicText(stringResource(R.string.player_chapters), style = PlayerStyles.panelTitle,
                 modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 18.dp))
-            CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp)) {
+            CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp, list = state)) {
                 LazyColumn(Modifier.fillMaxWidth().fadedEdges(state), state = state,
                     contentPadding = PaddingValues(top = LIST_TOP.dp, bottom = PANEL_BOTTOM.dp)) {
                     itemsIndexed(rows, key = { _, row -> row.number }) { index, row ->

@@ -268,10 +268,12 @@ fun PaneHeader(title: String, sub: String?, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PaneList(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(SettingsSheet.LIST_TOP.dp, SettingsSheet.LIST_BOTTOM.dp)) {
+    val scroll = rememberScrollState()
+    CompositionLocalProvider(LocalBringIntoViewSpec provides
+        rememberKeepRoom(SettingsSheet.LIST_TOP.dp, SettingsSheet.LIST_BOTTOM.dp, scroll = scroll)) {
         Column(modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(start = SettingsSheet.LIST_X.dp, top = SettingsSheet.LIST_TOP.dp, end = SettingsSheet.LIST_X.dp,
                 bottom = SettingsSheet.LIST_BOTTOM.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp), content = content)

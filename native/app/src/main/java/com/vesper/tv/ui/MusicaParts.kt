@@ -59,6 +59,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.foundation.Image
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -125,8 +128,10 @@ import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.nudge
 import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import com.vesper.tv.ui.look.PlayingBars
 
 // Música's places, in board pixels (no board draws it: Mi lista's and Inicio's measures)
 /** A square cover on a row (Inicio's posters are 240 wide), and the gap between them. */
@@ -327,22 +332,58 @@ internal fun Ambient(cover: String?, modifier: Modifier, outside: Boolean = fals
 
 /**
  * Música's canvas (Inicio's page with a cover's light for its artwork): [cover]'s light full screen over the page's ground
- * ([Ambient]), and the glass's frost made from that same light ([LocalFrost]), so the top bar's capsules and a page's
- * panels frost what lies under them. With no cover, the bare ground and no frost: the glass is its tint alone. Not
- * [frosted], the light alone: a picture over it gives the glass its frost (an artist's banner, HeroBackdrop's).
+ * (as [Ambient] draws it, baked over the ground once a cover), and the glass's frost made from that same light
+ * ([LocalFrost]), so the top bar's capsules and a page's panels frost what lies under them. The light and the frost come
+ * in one fade, frame for frame: apart, the light came as it loaded and the glass a moment later, as if drawn again (the
+ * household, 13 December 2026). With no cover, the bare ground and no frost: the glass is its tint alone. Not [frosted],
+ * the light alone: a picture over it gives the glass its frost (an artist's banner, HeroBackdrop's).
  */
 @Composable
 internal fun MusicLight(cover: String?, outside: Boolean = false, frosted: Boolean = true) {
     val context = LocalPlatformContext.current
     val look = LocalLook.current
     val frost = LocalFrost.current
-    Ambient(cover, Modifier.fillMaxSize(), outside)
+    var under by remember { mutableStateOf<ImageBitmap?>(null) }
+    var over by remember { mutableStateOf<ImageBitmap?>(null) }
+    val fade = remember { Animatable(1f) }
     LaunchedEffect(frost, cover, outside, look.ground, frosted) {
-        if (!frosted) return@LaunchedEffect
-        val made = cover?.let { lightFrost(context, it, outside, look.ground) }
-        frost?.show(made?.frost, made?.light)
+        // With no light, none comes, and the glass leaves the frost the page opened on (Inicio's) for its tint
+        val making = async { cover?.let { lightFrost(context, it, outside, look.ground) } }
+        // A fade the last change left halfway ends while the next light is made, never cut, the glass's with it
+        if (fade.value < 1f) fade.animateTo(1f, tween(((1f - fade.value) * LIGHT_FADE_MS).toInt()))
+        under = null
+        frost?.settle()
+        val made = making.await()
+        fade.snapTo(0f)
+        if (frosted) frost?.follow(made?.frost, made?.light) { fade.value }
+        under = over
+        over = made?.light
+        fade.animateTo(1f, tween(LIGHT_FADE_MS))
+        under = null
+        frost?.settle()
+    }
+    DisposableEffect(frost) { onDispose { frost?.settle() } }
+    Box(Modifier.fillMaxSize()) {
+        // The last light stays whole under the next as it comes; with none next, it fades away itself
+        under?.let { light ->
+            Image(light, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
+                .graphicsLayer {
+                    alpha = if (over == null) 1f - fade.value else 1f
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                })
+        }
+        over?.let { light ->
+            Image(light, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
+                .graphicsLayer {
+                    alpha = fade.value
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                })
+        }
     }
 }
+
+/** How long a cover's light takes to come over the last, the glass's frost with it: Inicio's canvas's. */
+private const val LIGHT_FADE_MS = 300
 
 /** A cover's light as the canvas draws it ([light], for the sheets that lie over it: ArtUnder), and its [frost]. */
 private class MadeLight(val frost: ImageBitmap, val light: ImageBitmap)
@@ -402,7 +443,7 @@ internal fun MusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onF
             if (item is PodcastEpisode) item.progress()?.let { CardBar(it) }
             if (playing) {
                 GlassPill(Modifier.align(Alignment.BottomStart).padding(12.dp), height = 36) {
-                    Icon(MusicIcons.playing, look.accentOnArt, size = 20.dp)
+                    PlayingBars(20.dp, look.accentOnArt, moving = MusicHub.playing)
                 }
             }
         })
@@ -531,7 +572,7 @@ internal fun SongLine(song: Song, number: Int?, modifier: Modifier, showCover: B
         Box(Modifier.width(if (showCover) 72.dp else 52.dp), contentAlignment = Alignment.CenterStart) {
             when {
                 showCover -> MusicCover(song.cover, 120, Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)))
-                playing -> Icon(MusicIcons.playing, look.accent, size = 24.dp)
+                playing -> PlayingBars(24.dp, look.accent, moving = MusicHub.playing)
                 number != null -> BasicText(number.toString(), style = manrope(22, 600, look.meta, tabular = true), maxLines = 1)
             }
         }
@@ -547,7 +588,7 @@ internal fun SongLine(song: Song, number: Int?, modifier: Modifier, showCover: B
         }
         if (playing && showCover) {
             Spacer(Modifier.width(16.dp))
-            Icon(MusicIcons.playing, look.accent, size = 24.dp)
+            PlayingBars(24.dp, look.accent, moving = MusicHub.playing)
         }
         song.seconds?.let { seconds ->
             Spacer(Modifier.width(20.dp))

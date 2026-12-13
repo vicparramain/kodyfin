@@ -90,6 +90,7 @@ A card's name is readable whether it is focused or not.
 - The dock is nearly clear.
 - Over playing video, the Streamer cannot blur, so glass is a translucent dark tint, never opaque.
 - Focused glass is Vesper Home's focus glass: a light gradient and a 3 px ring (`cinemaGlass`, `focusGlass`).
+- The frost changes with the picture under it, in the same fade, frame for frame (`Frost.follow`): the canvas that changes its picture (Inicio's `HeroBackdrop`, a channel's `LiveBackdrop`, Música's `MusicLight`) makes the new frost first and the glass rides its fade. Faded apart, the glass took the new colour a moment after the picture, as if drawn again (the household, 13 December 2026).
 
 ## 7. Panels over the player and Panel rápido
 
@@ -97,6 +98,7 @@ A card's name is readable whether it is focused or not.
 - Settings' rows (`SettingsParts`), 66 high with words at 24.
 - Sections under capital eyebrows; the chosen one carries a check in the accent.
 - The focus is the focus glass and ring, never a white fill.
+- A list keeps room round the focused row (`KeepRoom`) and, near one of its ends, rests at that end: going back up to the first row brings its section's heading back whole, and the last row shows the words under it. Give `rememberKeepRoom` the list's state (`scroll =` or `list =`). Only just brought into view, the first row left «AUDIO» cut at the panel's top after a trip down and back (the household, 13 December 2026).
 
 ## 8. Dialogs and messages
 
@@ -113,8 +115,11 @@ A card's name is readable whether it is focused or not.
 | Zoom: rows | .025 |
 | A sheet opening | grows from .94 to .95, with a fade |
 
+Text is drawn for motion everywhere (`TextMotion.Animated`, in `manrope` and the few styles made apart): every piece grows as it takes the focus, and text drawn for standing still snapped each glyph to a whole pixel at each step of the zoom, so the letters jumped about one by one (the household, 13 December 2026).
+
 Menos animaciones keeps the ring and drops the zooms and rises. Nothing moves or scrolls by itself, except:
 - Inicio's carousel. Its active dot fills as its time runs, and each pick has its own dot.
+- The mark of what plays (`PlayingBars`): its three bars move as a sound's levels while it plays, about 15 steps a second, every mark on the same beats; paused, or with Menos animaciones, they settle to the still mark (the household's wish, 13 December 2026: «como si fuera un gráfico de sonido real»).
 - Inicio en reposo, the dim (Vesper Home's Ambient). Its picture changes every minute with a 2.5 s fade. Its clock moves a few px every minute (six places, 1.8 s), so nothing stays lit in one place on the panel.
 
 Inicio's atmosphere (Ajustes › Pantalla y aspecto › Ambiente, `AtmosphereLayer`) is the one other thing that moves by itself:

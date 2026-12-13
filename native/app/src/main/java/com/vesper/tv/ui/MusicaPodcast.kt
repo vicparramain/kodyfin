@@ -102,6 +102,7 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import com.vesper.tv.ui.look.PlayingBars
 
 /** An episode's line on a podcast's page: its name at 24, its day, length and place at 20, the start of its notes. */
 private const val EPISODE_H = 116
@@ -326,7 +327,7 @@ private fun EpisodeLine(podcast: Podcast, episode: Episode, modifier: Modifier, 
         }
         if (playing) {
             Spacer(Modifier.width(16.dp))
-            Icon(MusicIcons.playing, look.accent, size = 24.dp)
+            PlayingBars(24.dp, look.accent, moving = MusicHub.playing)
         }
     }
 }

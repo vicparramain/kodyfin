@@ -67,6 +67,7 @@ import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaSurface
 import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.android.awaitFrame
+import com.vesper.tv.ui.look.PlayingBars
 
 /** The line under a station's name: its kind, or the autonomous community of a regional one. */
 @Composable
@@ -231,7 +232,7 @@ private fun StationLine(station: Station, playing: Boolean, modifier: Modifier, 
         }
         if (playing) {
             Spacer(Modifier.width(16.dp))
-            Icon(MusicIcons.playing, look.accent, size = 24.dp)
+            PlayingBars(24.dp, look.accent, moving = MusicHub.playing)
         }
     }
 }

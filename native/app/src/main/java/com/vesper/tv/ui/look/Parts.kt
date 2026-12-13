@@ -3,6 +3,7 @@ package com.vesper.tv.ui.look
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -65,29 +67,87 @@ fun focusLift(focused: Boolean): State<Float> = cinemaFocus(focused)
  * first and last rows. Buscar's column keeps a card's row name over it and its line under it so.
  */
 @OptIn(ExperimentalFoundationApi::class)
-class KeepRoom(private val before: Float, private val after: Float = before) : BringIntoViewSpec {
+class KeepRoom(private val before: Float, private val after: Float = before, private val ends: ScrollEnds? = null) :
+    BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
         val leading = offset - before
         val trailing = offset + size + after
-        return when {
+        val least = when {
             leading >= 0f && trailing <= containerSize -> 0f
             // Taller than the list with its room: its top, with the room over it
             trailing - leading >= containerSize -> leading
             leading < 0f -> leading
             else -> trailing - containerSize
         }
+        if (ends == null || trailing - leading >= containerSize) return least
+        // Near one of its ends the list rests at that end: a row that shows whole, with its room, with the list at its start
+        // takes the list back there, its heading and padding over the first row included. Brought only just into view, the
+        // first row left its panel's heading cut at the edge after a trip down and back (the household, 13 December 2026).
+        val fromStart = ends.fromStart
+        val toEnd = ends.toEnd
+        val atStart = fromStart > 0f && trailing + fromStart <= containerSize
+        val atEnd = toEnd > 0f && leading - toEnd >= 0f
+        return when {
+            atStart && !atEnd -> -fromStart
+            atEnd && !atStart -> toEnd
+            else -> least
+        }
     }
 }
 
-/** [KeepRoom] with [before] and [after] in the board's pixels, for a list's LocalBringIntoViewSpec. */
+/**
+ * How far a list can still scroll back to its start and on to its end, in pixels, for [KeepRoom]: infinite where it is far
+ * (a lazy list whose first, or last, item is out of sight).
+ */
+interface ScrollEnds {
+    val fromStart: Float
+    val toEnd: Float
+}
+
+/** A scrolling column's or row's ends, exactly. */
+fun ScrollState.ends(): ScrollEnds = object : ScrollEnds {
+    override val fromStart: Float get() = value.toFloat()
+    override val toEnd: Float get() = (maxValue - value).coerceAtLeast(0).toFloat()
+}
+
+/** A lazy list's ends, while its first item (its last) is in sight. */
+fun LazyListState.ends(): ScrollEnds = object : ScrollEnds {
+    override val fromStart: Float
+        get() = if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else Float.POSITIVE_INFINITY
+    override val toEnd: Float
+        get() {
+            val info = layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull() ?: return Float.POSITIVE_INFINITY
+            if (last.index != info.totalItemsCount - 1) return Float.POSITIVE_INFINITY
+            // The items' offsets start after the content's padding before them; the viewport ends the layout's size from there
+            return (last.offset + last.size + info.afterContentPadding - info.viewportEndOffset).coerceAtLeast(0).toFloat()
+        }
+}
+
+/**
+ * [KeepRoom] with [before] and [after] in the board's pixels, for a list's LocalBringIntoViewSpec; with the list's [ends],
+ * it rests at its start or its end when the focused row shows whole there.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun rememberKeepRoom(before: Dp, after: Dp = before): BringIntoViewSpec {
+fun rememberKeepRoom(before: Dp, after: Dp = before, ends: ScrollEnds? = null): BringIntoViewSpec {
     val density = LocalDensity.current
     val over = with(density) { before.toPx() }
     val under = with(density) { after.toPx() }
-    return remember(over, under) { KeepRoom(over, under) }
+    return remember(over, under, ends) { KeepRoom(over, under, ends) }
 }
+
+/** [rememberKeepRoom] resting at [scroll]'s ends. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun rememberKeepRoom(before: Dp, after: Dp = before, scroll: ScrollState): BringIntoViewSpec =
+    rememberKeepRoom(before, after, remember(scroll) { scroll.ends() })
+
+/** [rememberKeepRoom] resting at [list]'s ends. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun rememberKeepRoom(before: Dp, after: Dp = before, list: LazyListState): BringIntoViewSpec =
+    rememberKeepRoom(before, after, remember(list) { list.ends() })
 
 /**
  * Vesper Home's three glasses (Glass.Panel: its tint, how much of the blur it shows and the finish that follows): a sheet's

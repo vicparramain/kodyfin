@@ -70,7 +70,13 @@ class Frost {
     /** The frost now, and the one before it while [mix] (how much of [now] shows) goes from 0 to 1 as the artwork changes. */
     internal var now by mutableStateOf<ImageBitmap?>(null)
     internal var before by mutableStateOf<ImageBitmap?>(null)
-    internal val mix = Animatable(1f)
+    private val own = Animatable(1f)
+
+    /** The canvas's own fade while the frost follows it ([follow]); else the frost's own ([show]). */
+    private var lead by mutableStateOf<(() -> Float)?>(null)
+
+    /** How much of [now] shows over [before], 0 to 1: read where the glass draws, so it changes in the frame the canvas does. */
+    internal val mix: Float get() = lead?.invoke() ?: own.value
 
     /** The artwork itself, for the sheets that lie over it (Ajustes: [ArtUnder]); null over the bare ground or a wash. */
     var art by mutableStateOf<ImageBitmap?>(null)
@@ -78,12 +84,34 @@ class Frost {
 
     /** Shows [next] (null: no artwork), fading from the last over the canvas's own 300 ms; [picture] the artwork. */
     suspend fun show(next: ImageBitmap?, picture: ImageBitmap?) {
+        settle()
         art = picture
         if (next === now) return
-        mix.snapTo(0f)
+        own.snapTo(0f)
         before = now
         now = next
-        mix.animateTo(1f, tween(FADE_MS))
+        own.animateTo(1f, tween(FADE_MS))
+        before = null
+    }
+
+    /**
+     * Shows [next] in step with the canvas's own fade, [fade] (its new picture's alpha, 0 to 1), frame for frame; [settle]
+     * at its end. Made and faded apart, the glass took the new colour a moment after the picture behind it, as if drawn
+     * again (the household, 13 December 2026): call it in the step that starts the canvas's fade, with the frost ready.
+     */
+    fun follow(next: ImageBitmap?, picture: ImageBitmap?, fade: () -> Float) {
+        settle()
+        art = picture
+        if (next === now) return
+        before = now
+        now = next
+        lead = fade
+    }
+
+    /** The canvas's fade is over (or cut short): [now] alone, whole. */
+    fun settle() {
+        if (lead == null && before == null) return
+        lead = null
         before = null
     }
 
@@ -239,7 +267,7 @@ private fun DrawScope.frosted(frost: Frost, spot: Spot, radius: Float, blur: Flo
     val now = frost.now
     val before = frost.before
     if (now == null && before == null || spot.window == IntSize.Zero) return false
-    val mix = frost.mix.value
+    val mix = frost.mix
     val offset = IntOffset((-spot.left / spot.scale).roundToInt(), (-spot.top / spot.scale).roundToInt())
     val size = IntSize((spot.window.width / spot.scale).roundToInt(), (spot.window.height / spot.scale).roundToInt())
     val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, this@frosted.size.width, this@frosted.size.height, CornerRadius(radius))) }

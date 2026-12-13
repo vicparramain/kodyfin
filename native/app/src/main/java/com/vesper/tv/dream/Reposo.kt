@@ -52,7 +52,6 @@ import com.vesper.tv.music.MusicHub
 import com.vesper.tv.ui.AloneSky
 import com.vesper.tv.ui.FadeSwap
 import com.vesper.tv.ui.HeroBackdrop
-import com.vesper.tv.ui.MusicIcons
 import com.vesper.tv.ui.look.BarGlyph
 import com.vesper.tv.ui.look.Board
 import com.vesper.tv.ui.look.Cinema
@@ -74,6 +73,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import com.vesper.tv.ui.look.PlayingBars
 
 /*
  * Vesper Home's Ambient (github.com/KC900/vesper-home: Copyright (c) 2026 Horizon Home Kit contributors and Vesper Home
@@ -287,7 +287,7 @@ private fun RestingClock(at: LocalDateTime?, alpha: () -> Float, modifier: Modif
         if (date.isNotEmpty()) BasicText(date, Modifier.padding(top = 8.dp), style = DATE, maxLines = 1)
         if (song != null) {
             Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                BarGlyph(MusicIcons.playing, 24.dp, Cinema.text.copy(alpha = .85f))
+                PlayingBars(24.dp, Cinema.text.copy(alpha = .85f), moving = MusicHub.playing, shadow = true)
                 Spacer(Modifier.width(10.dp))
                 BasicText(stringResource(R.string.music_now_mark, song.title), Modifier.widthIn(max = 640.dp), style = WEATHER,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)

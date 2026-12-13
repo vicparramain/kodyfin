@@ -131,6 +131,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.derivedStateOf
 import java.util.UUID
+import com.vesper.tv.ui.look.PlayingBars
 
 // Mi lista's places, in board pixels: Inicio's page over the open shelves (Vesper Home's), its posters at Inicio's size
 // (CardShape: the board's 200x300 were «pequeñas de ver», the user, 9 December 2026)
@@ -543,7 +544,8 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
 /**
  * What the spotlight says of a title of Mi lista, as Inicio's tells a focused card ([cardSpot]): what comes of a series
  * the household follows ([coming], by the series' ids: its next episode, and Avísame's bell where it is set), the service
- * a title from elsewhere is on, what is new in a series, else that it is in the list; its logo or name, its facts.
+ * a title from elsewhere is on, what is new in a series, else that it is in the list; its logo or name, its facts, and
+ * its plot, as Inicio's (the household, 13 December 2026: the plot is never a step away).
  */
 @Composable
 private fun listSpot(title: Title, coming: Map<UUID, Coming>, now: Long): SpotText {
@@ -551,7 +553,7 @@ private fun listSpot(title: Title, coming: Map<UUID, Coming>, now: Long): SpotTe
     val told = cardSpot(if (next != null) title.copy(coming = next) else title, rank = null, live = null, now = now)
     val eyebrow = told.eyebrow ?: stringResource(R.string.mylist_in_list)
     return SpotText(told.key, told.name, logo = told.logo, eyebrow = eyebrow, line = told.line, rating = told.rating,
-        note = told.note, progress = told.progress, remaining = told.remaining, service = told.service)
+        note = told.note, progress = told.progress, remaining = told.remaining, service = told.service, plot = told.plot)
 }
 
 /** What the spotlight says of a card of music (Música's hero, in Inicio's words): its kind, its name, its line, what OK does. */
@@ -722,7 +724,7 @@ private fun ListMusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, 
             if (item is PodcastEpisode) item.progress()?.let { CardBar(it) }
             if (playing) {
                 GlassPill(Modifier.align(Alignment.BottomStart).padding(12.dp), height = 36) {
-                    Icon(MusicIcons.playing, look.accentOnArt, size = 20.dp)
+                    PlayingBars(20.dp, look.accentOnArt, moving = MusicHub.playing)
                 }
             }
         })
