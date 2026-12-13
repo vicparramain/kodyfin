@@ -84,6 +84,18 @@ class Suite : ShotTest() {
         "down shot:elegidas right shot:elegidas-derecha down shot:siguiente")
 
     /**
+     * The plots on Inicio (the household, 13 December 2026: «he perdido las sinopsis»): the first pick's at rest, longer than
+     * its three lines; Right on Más info to a series' and to a short one; the shelves open on Seguir viendo, each episode
+     * with its own plot and its progress, a film in progress, Mudanza with none, Filmin's card as before; Top 10's first,
+     * the same long plot in two lines over the shelves; a title of Filmin's with TMDb's premise and where OK goes; the new
+     * episodes' first series, its short plot under what comes of it.
+     */
+    @Test
+    fun inicioSinopsis() = play(Screens.named("inicio-sinopsis"), "shot:reposo up right shot:pick-serie right*2 shot:pick-corta " +
+        "down down shot:episodio right shot:c2 right shot:c3 right shot:c4 right shot:c5 right shot:c6 right shot:c7 " +
+        "down shot:top10 down shot:elegidas down*4 right*6 shot:servicio down*2 shot:serie-corta")
+
+    /**
      * The TV's apps on Inicio: Seguir viendo with Netflix's next episode second, Filmin's series among Jellyfin's and Prime
      * Video's film last (each with its service's logo, the hero saying where OK goes on), the menu of a service's card;
      * then Recomendado en YouTube under it, its hero and along it.

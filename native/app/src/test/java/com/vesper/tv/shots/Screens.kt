@@ -95,6 +95,9 @@ internal object Screens {
         Screen("inicio-sin-caratula", Place.HOME, "Inicio with titles that have no picture: posters with their name, cards with their tone") {
             Inicio(bare = true)
         },
+        Screen("inicio-sinopsis", Place.HOME, "Inicio's plots: the pick's at rest, the focused card's over the shelves; a film, a series, an episode; long, short, none") {
+            Inicio()
+        },
         Screen("inicio-menos-animaciones", Place.HOME, "Inicio with Menos animaciones: the focused card keeps its size, a ring tells it") {
             LessMotion { Inicio() }
         },

@@ -184,6 +184,12 @@ internal object Fakes {
         "persigue desde el puerto y un faro que se enciende solo, tendrán que decidir qué están dispuestos a perder para " +
         "llegar a la costa que nadie ha vuelto a ver."
 
+    /** Polvo de cometa's plot on Inicio: longer than the spotlight's lines, so it ends in its ellipsis there. */
+    private const val COMET_PLOT = "Una astrónoma aficionada recibe una señal desde el cometa que pasará sobre Almería dentro de " +
+        "nueve días. Solo ella sabe leerla, y nadie en el observatorio quiere escucharla: ni el director que la despidió hace " +
+        "años ni el técnico joven que comparte con ella las noches de guardia. Mientras la señal se repite cada madrugada, el " +
+        "pueblo se llena de curiosos, periodistas y vecinos que dicen haber soñado lo mismo."
+
     /** A plot taller than Leer más's room, so that its text moves with Up and Down. */
     const val LONGER_PLOT = "En un puerto del norte donde la niebla no se levanta nunca, una inspectora recién llegada hereda " +
         "un caso que todos quieren olvidar: la desaparición de tres marineros la noche de la gran tormenta, veinte años " +
@@ -399,10 +405,20 @@ internal object Fakes {
     }
 
     fun inicio(context: Context): InicioData {
+        // The spotlight tells the focused title's plot (13 December 2026): the first pick's longer than its lines, so it ends
+        // in its ellipsis, Ciudad Cobalto's short; each episode of Seguir viendo its own, and Mudanza none, as Jellyfin has
+        // none for many an episode
+        val comet = cometa.copy(overview = COMET_PLOT)
         // Jellyfin's cards dated as Server.inicio dates them (their last play): the services' cards go among them by it
-        val resume = listOf(bruma.episode(2, 4, "El puente de los cuervos", 0.35f, 31), cobalto.started(0.62f, 53).landscape(),
-            aurora.episode(1, 7, "La suite nupcial"), cronistas.episode(3, 2, "La batalla que no fue", 0.12f, 44),
-            finisterre.started(0.8f, 19).landscape(), mendieta.episode(5, 1, "Mudanza"))
+        val resume = listOf(
+            bruma.episode(2, 4, "El puente de los cuervos", 0.35f, 31).copy(overview = "Garay sigue la pista de una barca " +
+                "robada hasta el viejo puente, donde alguien ha dejado un mensaje que solo ella puede entender."),
+            cobalto.started(0.62f, 53).landscape(),
+            aurora.episode(1, 7, "La suite nupcial").copy(overview = "Una boda reserva el hotel entero el mismo fin de semana en " +
+                "que la caldera decide dejar de funcionar."),
+            cronistas.episode(3, 2, "La batalla que no fue", 0.12f, 44).copy(overview = "El rey exige la crónica de una " +
+                "victoria que nadie presenció, y los cronistas discuten quién firmará la mentira."),
+            finisterre.started(0.8f, 19).landscape(), mendieta.episode(5, 1, "Mudanza").copy(overview = null))
             .mapIndexed { index, title -> title.copy(activity = PLAYED_AT - index * 10_000L) }
         // A series the household is up to date on is watched until its next episode comes (Jellyfin's every episode played)
         val upcoming = listOf(ciudad.copy(coming = Coming(2, 1, LocalDate.of(2027, 2, 12).toEpochDay())),
@@ -433,7 +449,7 @@ internal object Fakes {
         return InicioData(
             // Eight, as the TV's (Server.inicio asks the eight's streams). The first over a bright midday sky: what the hero
             // writes over it must read in every theme
-            picks = listOf(cometa.copy(reason = "Un 8,2 en TMDb para una noche de ciencia ficción",
+            picks = listOf(comet.copy(reason = "Un 8,2 en TMDb para una noche de ciencia ficción",
                 backdrop = Pictures.url(Art.BACKDROP, Pictures.BRIGHT_SEEDS)), bruma,
                 retiro.copy(reason = "Si te gustó «Niebla sobre Valdecuervo», más suspense"), ciudad,
                 sinfonia.copy(reason = "Drama de 2024 con un 8,0 en TMDb"), cobalto, faro,
@@ -443,7 +459,7 @@ internal object Fakes {
                 // Filled by Inicio from what YouTube's channel keeps (TvRows), empty and out of the way in most shots
                 Row(InicioRows.YOUTUBE, context.getString(R.string.row_youtube), RowShape.LANDSCAPE, emptyList(), pending = true),
                 Row("top10", context.getString(R.string.row_top10), RowShape.POSTER,
-                    listOf(cometa, bruma, retiro, ciudad, cobalto, sinfonia, hoshikaze, faro, valdecuervo, cronistas),
+                    listOf(comet, bruma, retiro, ciudad, cobalto, sinfonia, hoshikaze, faro, valdecuervo, cronistas),
                     note = context.getString(R.string.row_top10_note), ranked = true),
                 Row(AiRows.CHOSEN_KEY, context.getString(R.string.row_chosen), RowShape.POSTER, chosen, note = gemini, spark = true),
                 Row("because", context.getString(R.string.row_because, bruma.name), RowShape.POSTER,

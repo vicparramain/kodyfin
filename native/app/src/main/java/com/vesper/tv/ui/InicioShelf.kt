@@ -122,10 +122,13 @@ internal fun shelfKind(row: MediaRowData): ShelfKind = when {
     else -> ShelfKind.TITLES
 }
 
-/** A poster of the shelves: Inicio's own size (CardShape.POSTER, 240 by 360), its corners Vesper Home's poster's. */
+/**
+ * A poster of the shelves: the one poster of the whole app (CardShape.POSTER, 288 by 432 since 13 December 2026, the
+ * household's choice), its corners Vesper Home's poster's.
+ */
 private val POSTER = CardShape.POSTER
 private const val POSTER_RADIUS = 20
-/** A square cover of the shelves: a poster's width. */
+/** A square cover of the shelves (Seguir escuchando): Música's covers' size (CardShape.MUSIC), the posters' width before. */
 private const val COVER_SIDE = 240
 
 /** A shelf's cards' height: the continue cards', else the cards' frames (their picture and 6 px round it). */
