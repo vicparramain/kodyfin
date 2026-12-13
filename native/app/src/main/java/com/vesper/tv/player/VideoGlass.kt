@@ -111,14 +111,15 @@ internal const val SHEET_FROM = .94f
 internal const val SHEET_TO = .97f
 
 /**
- * Vesper Home's glass over the video: the look's sheet tint made translucent ([VIDEO_TINT]), or the top bar's ([dense]: the
- * clock's capsule, the round buttons), with its sheen and rim ([panel]); [radius] its corners, a capsule's when unspecified.
+ * Vesper Home's glass over the video: the look's sheet tint made translucent ([VIDEO_TINT], else [tint]), or the top bar's
+ * ([dense]: the clock's capsule, the round buttons), with its sheen and rim ([panel]); [radius] its corners, a capsule's
+ * when unspecified.
  */
-internal fun Modifier.videoGlass(radius: Dp = Dp.Unspecified, dense: Boolean = false): Modifier = composed {
+internal fun Modifier.videoGlass(radius: Dp = Dp.Unspecified, dense: Boolean = false, tint: Float = VIDEO_TINT): Modifier = composed {
     val look = LocalLook.current
     drawBehind {
         val r = if (radius.isUnspecified) size.height / 2 else radius.toPx()
-        if (dense) panel(r, look.glassDense, Pane.BAR) else panel(r, look.glassTint.copy(alpha = VIDEO_TINT), Pane.SHEET)
+        if (dense) panel(r, look.glassDense, Pane.BAR) else panel(r, look.glassTint.copy(alpha = tint), Pane.SHEET)
     }
 }
 

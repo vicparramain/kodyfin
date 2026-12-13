@@ -64,12 +64,13 @@ internal enum class SubsCase { LINES, SIGN, PICTURE, ASS }
  * The player's controls (Osd.kt) as PlayerScreen layers them, over a painted frame where the video would be:
  * a Playback never started, its title and its start set by hand, and a stand-in for ExoPlayer that tells a
  * place, a length and invented tracks and plays nothing, but pauses and plays as asked. The subtitles' layer shows
- * what [subs] says. Down or Up opens the controls, as on the TV.
+ * what [subs] says. Down or Up opens the controls, as on the TV. [chain]: how many episodes followed by themselves before
+ * this one (two or more, and the next episode's card asks ¿Sigues ahí?).
  */
 @Composable
-internal fun PlayerShot(case: PlayerCase = PlayerCase.FILM, subs: SubsCase = SubsCase.LINES) {
+internal fun PlayerShot(case: PlayerCase = PlayerCase.FILM, subs: SubsCase = SubsCase.LINES, chain: Int = 0) {
     val context = LocalContext.current
-    val playback = remember { standIn(context.activity(), case, subs) }
+    val playback = remember { standIn(context.activity(), case, subs).also { it.chain = chain } }
     val rest = remember { FocusRequester() }
     val frame = remember {
         Pictures.paint(context, Pictures.url(Art.BACKDROP, if (case == PlayerCase.EPISODE) 41 else 32), 1920, 1080).asImageBitmap()

@@ -68,7 +68,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
-import com.vesper.tv.player.PANEL_DIM
 import com.vesper.tv.player.PANEL_MS
 import com.vesper.tv.player.PanelColumn
 import com.vesper.tv.player.PanelGroup
@@ -145,6 +144,12 @@ private const val KEEP = 24
 private const val OUT_MS = 160
 /** The Bluetooth list in the tiles' place, and back: a crossfade as the card takes the new height. */
 private const val VIEW_MS = 200
+/**
+ * The card's glass and the dim under it, denser than the player's panels: it opens over any app, a bright picture
+ * included, and at the player's 64 % tint over a 40 % dim it read badly (the household, 13 December 2026). Still not opaque.
+ */
+private const val QUICK_TINT = .9f
+private val QUICK_DIM = Color(0x8C050608)
 
 private val CLOCK = manrope(44, 700, Look.Dark.text, line = 52, tracking = -0.02f, tabular = true)
 private val DATE = manrope(20, 520, Look.Dark.body, line = 27)
@@ -188,7 +193,7 @@ internal fun QuickPanel(state: QuickState, sleep: SleepState?, soundbar: Soundba
     val from = if (Motion.less) 1f else SHEET_FROM
     Box(Modifier.fillMaxSize().drawBehind {
         val a = shown.value
-        if (a > .01f) drawRect(PANEL_DIM, alpha = a)
+        if (a > .01f) drawRect(QUICK_DIM, alpha = a)
     }) {
         Box(Modifier
             .align(Alignment.CenterEnd)
@@ -202,7 +207,7 @@ internal fun QuickPanel(state: QuickState, sleep: SleepState?, soundbar: Soundba
             }
             .width(VideoSheet.WIDTH.dp)
             .heightIn(max = VideoSheet.MAX_H.dp)
-            .videoGlass(VideoSheet.RADIUS.dp)
+            .videoGlass(VideoSheet.RADIUS.dp, tint = QUICK_TINT)
             .clip(RoundedCornerShape(VideoSheet.RADIUS.dp))) {
             // The tiles or the list, crossfading as the card takes the new one's height in one move
             AnimatedContent(list, label = "bluetooth list", transitionSpec = {

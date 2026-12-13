@@ -254,6 +254,9 @@ internal object Screens {
             PlayerShot(PlayerCase.OFFER)
         },
         Screen("osd-serie", Place.HOME, "an episode at its credits: the next episode's card, Episodios") { PlayerShot(PlayerCase.EPISODE) },
+        Screen("osd-sigues", Place.HOME, "the third episode in a row at its credits: the next episode's card asks ¿Sigues ahí?") {
+            PlayerShot(PlayerCase.EPISODE, chain = 2)
+        },
         Screen("osd-numerados", Place.HOME, "a film whose chapters only number themselves, with no pictures: Capítulos' plain rows") {
             PlayerShot(PlayerCase.NUMBERED)
         },

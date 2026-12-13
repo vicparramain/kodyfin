@@ -560,6 +560,10 @@ class Suite : ShotTest() {
     fun osdSerie() = play(Screens.named("osd-serie"), "shot:siguiente down down right right ok shot:episodios " +
         "back right right ok shot:informacion")
 
+    /** The third episode in a row at its credits: the next episode's card asks ¿Sigues ahí?, Seguir viendo focused. */
+    @Test
+    fun osdSigues() = play(Screens.named("osd-sigues"), "shot:pregunta")
+
     /**
      * The episode's pills with Capítulos (the longest row: Episodios, Capítulos, Información, Reparto and the next episode
      * after Audio y subtítulos), and its chapters as an anime's file names them, the last one playing.
