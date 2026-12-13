@@ -54,7 +54,6 @@ import com.vesper.tv.music.Station
 import com.vesper.tv.music.StationKind
 import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.Cinema
-import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
@@ -63,6 +62,7 @@ import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.MarkSize
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.RoundAction
+import com.vesper.tv.ui.look.RowHeading
 import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaSurface
 import com.vesper.tv.ui.look.manrope
@@ -148,7 +148,7 @@ internal fun RadioSonando(onBack: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LiveDot()
                 Spacer(Modifier.width(12.dp))
-                Caps(stringResource(R.string.radio_live), 20, Cinema.text.copy(alpha = .92f), shadow = true)
+                Caps(stringResource(R.string.radio_live), 20, Look.Dark.text, shadow = true)
             }
             Spacer(Modifier.height(10.dp))
             SonandoTitle(station.title)
@@ -174,12 +174,15 @@ internal fun RadioSonando(onBack: () -> Unit) {
         }
 
         // At the right: the stations, the one that plays marked; OK puts one on
-        PagePanel({ PanelHeading(stringResource(R.string.radio_stations), stations.size.takeIf { it > 0 }?.toString()) }) {
+        PagePanel({ RowHeading(stringResource(R.string.radio_stations), note = stations.size.takeIf { it > 0 }?.toString()) }) {
             val at = stations.indexOfFirst { it.id == station.id }
             val list = rememberLazyListState(initialFirstVisibleItemIndex = (at - 3).coerceAtLeast(0))
-            // A station put on by the channel keys comes into view, unless the list is being walked
+            // A station put on by the channel keys comes into view, unless the list is being walked (at once with Menos
+            // animaciones)
             LaunchedEffect(station.id, stations) {
-                if (at >= 0 && !listFocused) list.animateScrollToItem((at - 3).coerceAtLeast(0))
+                if (at < 0 || listFocused) return@LaunchedEffect
+                val first = (at - 3).coerceAtLeast(0)
+                if (Motion.less) list.scrollToItem(first) else list.animateScrollToItem(first)
             }
             CompositionLocalProvider(LocalBringIntoViewSpec provides rememberMusicListSpec(96.dp)) {
                 LazyColumn(state = list, modifier = Modifier.fillMaxSize().panelFade(list).onFocusChanged { listFocused = it.hasFocus },

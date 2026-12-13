@@ -1,13 +1,10 @@
 package com.vesper.tv.ui
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -45,12 +42,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -71,6 +65,7 @@ import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.MusicLikes
 import com.vesper.tv.music.Song
 import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.EmptyState
 import com.vesper.tv.ui.look.Home
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LoadingMark
@@ -81,19 +76,17 @@ import com.vesper.tv.ui.look.MarkSize
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.RoundAction
 import com.vesper.tv.ui.look.ScreenLayer
+import com.vesper.tv.ui.look.SelectChip
+import com.vesper.tv.ui.look.Type
 import com.vesper.tv.ui.look.barWords
 import com.vesper.tv.ui.look.cinemaFocus
-import com.vesper.tv.ui.look.cinemaGlass
 import com.vesper.tv.ui.look.cinemaSurface
 import com.vesper.tv.ui.look.homeShade
 import com.vesper.tv.ui.look.manrope
-import com.vesper.tv.ui.look.rimmed
 import com.vesper.tv.ui.look.topGlass
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private enum class SonandoPane(val label: Int) { LYRICS(R.string.music_lyrics), QUEUE(R.string.music_queue) }
 
@@ -109,10 +102,10 @@ private const val LYRIC_W = 980
 /** How long the line that says a Me gusta did not reach YouTube Music stays (a page's note's). */
 private const val NOTE_HOLD_MS = 3200L
 
-/** The line under what plays (its artists and album, its podcast and day, a station's song): 24 over the light's shadow. */
-internal val SONANDO_LINE = manrope(24, 500, Cinema.text.copy(alpha = .82f), line = 32).copy(shadow = Cinema.shadow)
+/** The line under what plays (its artists and album, its podcast and day, a station's song): a page's line ([PAGE_LINE]). */
+internal val SONANDO_LINE = PAGE_LINE
 /** A line of the lyrics: Manrope at 34, read from the sofa. */
-private val LYRIC = manrope(34, 700, Cinema.text, line = 44)
+private val LYRIC = manrope(34, 700, Look.Dark.text, line = 44)
 
 /**
  * Sonando ahora: the song (a station's, an episode's their own: ui/MusicaRadio.kt, ui/MusicaPodcast.kt) on its cover's
@@ -140,23 +133,24 @@ internal fun SonandoScreen(onBack: () -> Unit, onOpen: (MusicView) -> Unit = {})
 @Composable
 internal fun SonandoCanvas(cover: String?, outside: Boolean, keys: (KeyEvent) -> Boolean, content: @Composable BoxScope.() -> Unit) {
     val look = LocalLook.current
-    val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
+    // Vesper Home's shade in the page's first frame (baked once for every page, Inicio's): read as it came, a frame later,
+    // the page showed a frame bright before it
+    val shade = remember(look) { homeShade(look) }
     Box(Modifier
         .fillMaxSize()
         .background(look.ground)
         .onPreviewKeyEvent { event -> event.type == KeyEventType.KeyDown && keys(event) }) {
         MusicLight(cover, outside)
-        shade?.let { ScreenLayer(it) }
+        ScreenLayer(shade)
         content()
         Clock(Modifier.padding(start = Cinema.EDGE.dp, top = Home.BAR_TOP.dp), music = false)
     }
 }
 
-/** What plays, by name: a page's title at 40, two lines at most. */
+/** What plays, by name: a page's name ([PAGE_TITLE]), two lines at most. */
 @Composable
 internal fun SonandoTitle(title: String) {
-    BasicText(title, style = manrope(40, 800, Cinema.text, line = 46, tracking = -.02f).copy(shadow = Cinema.shadow), maxLines = 2,
-        overflow = TextOverflow.Ellipsis)
+    BasicText(title, style = PAGE_TITLE, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
@@ -180,10 +174,14 @@ private fun SonandoContent(onBack: () -> Unit, onOpen: (MusicView) -> Unit) {
     }
     // Me gusta shows signed in alone
     LaunchedEffect(Unit) { MusicLikes.learnAccount(context) }
+    // The song's lyrics: asked (the loading mark in the pane), then none (a sentence) or the lyrics
+    var lyricsHeard by remember { mutableStateOf(false) }
     val lyrics by produceState<Lyrics?>(null, song?.id) {
         value = null
+        lyricsHeard = false
         val now = song ?: return@produceState
         value = runCatching { MusicHub.lyrics(context, now) }.getOrNull()
+        lyricsHeard = true
         // The song's Me gusta where no answer said it (the lyrics' own says it, when they are asked rather than kept)
         MusicLikes.read(context, now.id)
     }
@@ -200,7 +198,7 @@ private fun SonandoContent(onBack: () -> Unit, onOpen: (MusicView) -> Unit) {
         }
     }) {
         if (song == null) {
-            MusicSentence(stringResource(R.string.music_nothing_playing), Modifier.offset(GUTTER.dp, MUSIC_PAGE_TOP.dp))
+            EmptyState(stringResource(R.string.music_nothing_playing), Modifier.offset(GUTTER.dp, MUSIC_PAGE_TOP.dp), icon = MusicIcons.note)
             return@SonandoCanvas
         }
         Column(Modifier.offset(GUTTER.dp, MUSIC_PAGE_TOP.dp).width(SONANDO_SIDE.dp)) {
@@ -245,7 +243,7 @@ private fun SonandoContent(onBack: () -> Unit, onOpen: (MusicView) -> Unit) {
                 // account was read after the row came, its place kept meanwhile so nothing moves; signed out, the four
                 // others spread over its place
                 val canLike = MusicLikes.account == true
-                val likeShown by animateFloatAsState(if (canLike) 1f else 0f, tween(240), label = "like")
+                val likeShown by animateFloatAsState(if (canLike) 1f else 0f, Motion.fade(), label = "like")
                 if (canLike || likeShown > .01f) LikeButton(song.id, Modifier.graphicsLayer {
                     alpha = likeShown
                     compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -253,16 +251,17 @@ private fun SonandoContent(onBack: () -> Unit, onOpen: (MusicView) -> Unit) {
                 else if (MusicLikes.account == null) Spacer(Modifier.size(MUSIC_ROUND.dp))
             }
         }
-        // The panel: Letra and A continuación, each focused shows its pane
+        // The panel: Letra and A continuación, a choice of two (SelectChip), each focused shows its pane
         PagePanel({
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 SonandoPane.entries.forEach { each ->
-                    PaneChip(stringResource(each.label), on = each == pane, onFocused = { pane = each })
+                    SelectChip(stringResource(each.label), on = each == pane, onClick = { pane = each },
+                        onFocused = { if (it) pane = each })
                 }
             }
         }) {
             when (pane) {
-                SonandoPane.LYRICS -> LyricsPane(lyrics, time.position)
+                SonandoPane.LYRICS -> LyricsPane(lyrics, lyricsHeard, time.position)
                 SonandoPane.QUEUE -> QueuePane()
             }
         }
@@ -314,7 +313,7 @@ private fun BoxScope.LikeNote() {
         delay(NOTE_HOLD_MS)
         on = false
     }
-    val alpha by animateFloatAsState(if (on) 1f else 0f, tween(240), label = "like note")
+    val alpha by animateFloatAsState(if (on) 1f else 0f, Motion.fade(), label = "like note")
     if (!on && alpha < .01f) return
     Row(Modifier
         .align(Alignment.TopCenter)
@@ -331,55 +330,25 @@ private fun BoxScope.LikeNote() {
 }
 
 /**
- * A chip of the panel's heading (Letra, A continuación): a faint capsule in a hairline, the pane on show lighter with its
- * words whole (Música's tab on show; an accent rim read as a second focus in Mono); focused, the focus glass and ring,
- * 4 % larger (a text pill's), and its pane shows.
- */
-@Composable
-private fun PaneChip(label: String, on: Boolean, onFocused: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val p = cinemaFocus(focused)
-    Box(Modifier
-        .height(52.dp)
-        .onFocusChanged {
-            focused = it.isFocused
-            if (it.isFocused) onFocused()
-        }
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onFocused)
-        .graphicsLayer {
-            val s = 1f + Motion.zoom(.04f) * p.value
-            scaleX = s
-            scaleY = s
-        }
-        .drawBehind {
-            val r = size.height / 2
-            val q = p.value
-            if (on) rimmed(Color(0x2EFFFFFF), r, Color(0x40FFFFFF), 1.4.dp.toPx(), 1f - q)
-            else rimmed(Color(0x0FFFFFFF), r, Color(0x29FFFFFF), 1.4.dp.toPx(), 1f - q)
-            cinemaGlass(r, q)
-        }
-        .padding(horizontal = 26.dp), contentAlignment = Alignment.Center) {
-        BasicText(label, style = manrope(22, 650, lerp(Cinema.text.copy(alpha = if (on) 1f else .74f), Cinema.text, p.value)),
-            maxLines = 1)
-    }
-}
-
-/**
  * The lyrics: synced ones line by line, the one that plays lit and kept a third of the way down as the song goes (the
- * song moves them: the household's way to sing along); plain ones whole, Up and Down along them, the pane's surface and
- * ring while it has the focus; where there are none, a quiet line. Whose they are at the foot.
+ * song moves them: the household's way to sing along; at once with Menos animaciones); plain ones whole, Up and Down
+ * along them in the app's glide, the pane's surface and ring while it has the focus. While they are asked ([heard] not
+ * yet), the loading mark; where there are none, a sentence. Whose they are at the foot.
  */
 @Composable
-private fun LyricsPane(lyrics: Lyrics?, position: Long) {
+private fun BoxScope.LyricsPane(lyrics: Lyrics?, heard: Boolean, position: Long) {
     val list = rememberLazyListState()
     if (lyrics == null) {
-        BasicText(stringResource(R.string.music_no_lyrics), style = manrope(26, 600, Cinema.text.copy(alpha = .72f), line = 36),
-            modifier = Modifier.padding(start = 18.dp, top = 8.dp, end = 18.dp))
+        if (heard) PanelSentence(stringResource(R.string.music_no_lyrics_title), line = stringResource(R.string.music_no_lyrics),
+            icon = MusicIcons.lyrics)
+        else LoadingMark(true, Modifier.matchParentSize())
         return
     }
     val playing = if (lyrics.synced) Lrc.at(lyrics.lines, position) else -1
     LaunchedEffect(playing) {
-        if (playing >= 0) list.animateScrollToItem((playing - 3).coerceAtLeast(0))
+        if (playing < 0) return@LaunchedEffect
+        val at = (playing - 3).coerceAtLeast(0)
+        if (Motion.less) list.scrollToItem(at) else list.animateScrollToItem(at)
     }
     val scope = rememberCoroutineScope()
     var focused by remember { mutableStateOf(false) }
@@ -395,12 +364,12 @@ private fun LyricsPane(lyrics: Lyrics?, position: Long) {
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                         when (event.key) {
                             Key.DirectionDown -> {
-                                scope.launch { list.animateScrollBy(240f) }
+                                scope.launch { list.animateScrollBy(240f, Motion.glide()) }
                                 true
                             }
                             Key.DirectionUp -> {
                                 if (!list.canScrollBackward) return@onPreviewKeyEvent false
-                                scope.launch { list.animateScrollBy(-240f) }
+                                scope.launch { list.animateScrollBy(-240f, Motion.glide()) }
                                 true
                             }
                             else -> false
@@ -413,22 +382,22 @@ private fun LyricsPane(lyrics: Lyrics?, position: Long) {
             itemsIndexed(lyrics.lines) { index, line ->
                 val now = index == playing
                 val past = lyrics.synced && index < playing
-                // The line that plays comes up whole and a little larger (opacity and scale alone, 240 ms); the rest stay
-                val alpha by animateFloatAsState(if (now || !lyrics.synced) 1f else if (past) .38f else .6f, tween(240), label = "line")
-                val lit by animateFloatAsState(if (now) 1f else 0f, tween(240), label = "lit")
+                // The line that plays comes up whole and a little larger (opacity and scale alone, a fade's time); the rest stay
+                val alpha by animateFloatAsState(if (now || !lyrics.synced) 1f else if (past) .38f else .6f, Motion.fade(), label = "line")
+                val lit by animateFloatAsState(if (now) 1f else 0f, Motion.fade(), label = "lit")
                 // Each line wraps inside the panel, the lit one growing from its left within it
                 BasicText(line.text.ifEmpty { "♪" }, style = LYRIC, maxLines = 3, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(LYRIC_W.dp).graphicsLayer {
                         this.alpha = alpha
                         transformOrigin = TransformOrigin(0f, .5f)
-                        scaleX = 1f + Motion.zoom(.06f) * lit
-                        scaleY = 1f + Motion.zoom(.06f) * lit
+                        scaleX = 1f + Motion.zoom(Motion.ZOOM_CARD) * lit
+                        scaleY = 1f + Motion.zoom(Motion.ZOOM_CARD) * lit
                     })
             }
         }
         lyrics.source?.let {
             Spacer(Modifier.height(10.dp))
-            BasicText(it, style = manrope(20, 500, Cinema.text.copy(alpha = .6f)), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            BasicText(it, style = Type.note, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 18.dp).width(LYRIC_W.dp))
         }
     }

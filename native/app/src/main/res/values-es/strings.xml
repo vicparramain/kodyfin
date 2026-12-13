@@ -419,6 +419,8 @@
     <string name="search_letters">abc</string>
     <string name="search_start">Escribe o di una película, una serie o el nombre de alguien</string>
     <string name="search_start_ai">Escribe o di un título, un nombre o lo que te apetece: «una comedia corta para esta noche»</string>
+    <string name="search_start_title">¿Qué buscas?</string>
+    <string name="search_none_line">Prueba con otras palabras.</string>
     <string name="search_ai_title">Para lo que pides</string>
     <string name="search_ai_more">Más ideas</string>
     <string name="search_ai_more_note">Otras doce, sin repetir</string>
@@ -426,7 +428,6 @@
     <string name="search_ai_more_asking">Buscando más…</string>
     <string name="search_ai_more_reason">Vuelve a preguntar lo mismo sin lo que ya ves</string>
     <string name="search_ai_note">Solo el título, el año, los géneros y el tipo de tus títulos van a Gemini; lo que escribes como título no sale de la tele.</string>
-    <string name="search_top_place">N.º %1$d</string>
     <string name="ask_pill">¿Qué vemos?</string>
     <string name="ask_prompt">¿Qué te apetece ver?</string>
     <string name="section_services">Mis servicios</string>
@@ -1174,8 +1175,10 @@
     <string name="music_sign_in_help">Escribe tu correo y tu contraseña con el teclado del mando, o díctalos. Google puede pedirte que lo confirmes en el móvil. Atrás cancela.</string>
     <string name="music_sign_in_no_web">Esta tele no puede mostrar la página de Google: falta Android System WebView o está desactivado.</string>
     <string name="music_library_signed_out">Inicia sesión para ver tus listas, tus álbumes, tus artistas y las canciones que te gustan.</string>
+    <string name="music_library_signed_out_title">Tu biblioteca de YouTube Music</string>
     <string name="music_signed_out">YouTube Music ha cerrado la sesión: vuelve a iniciarla.</string>
-    <string name="music_failed">YouTube Music no ha respondido. Prueba otra vez dentro de un momento.</string>
+    <string name="music_failed_title">YouTube Music no ha respondido</string>
+    <string name="music_try_again">Prueba otra vez dentro de un momento.</string>
     <string name="music_empty">Aún no hay nada aquí.</string>
     <string name="music_song">Canción</string>
     <string name="music_artist">Artista</string>
@@ -1193,11 +1196,13 @@
     <string name="music_search_hint">Canción, artista, álbum, pódcast…</string>
     <string name="music_search_none">No hay nada para «%1$s»</string>
     <string name="music_search_start">Escribe o di una canción, un artista, un álbum o un pódcast</string>
+    <string name="music_search_start_title">¿Qué quieres escuchar?</string>
     <string name="music_shuffle">Aleatorio</string>
     <string name="music_radio">Mix</string>
     <string name="music_lyrics">Letra</string>
     <string name="music_queue">A continuación</string>
     <string name="music_no_lyrics">Esta canción no tiene letra en YouTube Music ni en LRCLIB.</string>
+    <string name="music_no_lyrics_title">Sin letra</string>
     <string name="music_nothing_playing">No suena nada.</string>
     <string name="music_previous">Anterior</string>
     <string name="music_next">Siguiente</string>
