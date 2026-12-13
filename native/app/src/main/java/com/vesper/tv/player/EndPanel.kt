@@ -9,9 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -38,19 +36,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -60,8 +51,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
@@ -85,16 +74,15 @@ import com.vesper.tv.ui.RatingIcons
 import com.vesper.tv.ui.RowFocus
 import com.vesper.tv.ui.Seen
 import com.vesper.tv.ui.liftedItem
-import com.vesper.tv.ui.look.Baked
 import com.vesper.tv.ui.look.CardShape
-import com.vesper.tv.ui.look.Icon
+import com.vesper.tv.ui.look.Caps
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.LocalStyles
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.PlayerStyles
-import com.vesper.tv.ui.look.Shadow
 import com.vesper.tv.ui.look.Styles
-import com.vesper.tv.ui.look.focusLift
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -103,24 +91,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 /** The ratings in the panel's order (ReproductorFinal: No me gusta, Me gusta, Me encanta). */
 private val RATINGS = listOf(Ratings.DOWN, Ratings.UP, Ratings.LOVE)
-/** The round buttons (76 px), their icons (.ic.l) and the room between them. */
-private const val RATE_SIZE = 76
-private const val RATE_ICON = 34
+/** The round buttons (Vesper Home's round glass buttons at the sofa's 68, look.md §5) and the room between them. */
+private const val RATE_SIZE = 68
 private const val RATE_GAP = 34
-/** A focused round button's shadow (.pbtn.f). */
-private val RATE_LIFT = listOf(Shadow(18f, 34f, -12f, Look.Player.buttonShadow))
-/** The board's places: the left block, Más como esta's name, its cards and the hint under them. */
-private const val LEFT_X = 120
+/** The places: the left block at the screen's margin, Más como esta's heading, its cards and the keys' capsule under them. */
+private const val LEFT_X = EDGE
 private const val LEFT_Y = 560
 private const val LEFT_W = 640
 private const val ROW_X = 820
-private const val ROW_TITLE_Y = 640
+private const val ROW_TITLE_Y = 648
 private const val CARDS_Y = 690
-private const val HINT_Y = 962
+private const val HINT_Y = 952
 private const val CARD_GAP = 24
 /** Room left of the cards for the focused one's lift: the gap's width, so the card before it is out of sight. */
 private const val ROW_ROOM = 24
@@ -439,7 +423,7 @@ private fun RatingBlock(end: EndState, now: NowPlaying, marks: PageMarks, kind: 
                     .joinToString(" · ")
             }
         }
-        BasicText(eyebrow.uppercase(), style = PlayerStyles.endEyebrow, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        VideoEyebrow(eyebrow)
         Spacer(Modifier.height(18.dp))
         PlayerLogo(now.title.logo, now.title.name, 460, 90, nameWidth = LEFT_W)
         Spacer(Modifier.height(30.dp))
@@ -488,70 +472,37 @@ private fun RatingBlock(end: EndState, now: NowPlaying, marks: PageMarks, kind: 
         Crossfade(line, animationSpec = tween(160), label = "note") { text ->
             BasicText(text, style = PlayerStyles.endNote, maxLines = 2)
         }
-        // Without cards the hint stays in this block
-        if (!hasCards) {
-            Spacer(Modifier.height(8.dp))
-            BasicText(stringResource(R.string.end_hint), style = PlayerStyles.endNote, maxLines = 2)
-        }
+        // Without cards the keys stay in this block
+        if (!hasCards) KeysPill(stringResource(R.string.end_hint), Modifier.padding(top = 18.dp))
     }
 }
 
 /**
- * A rating's round button (.pbtn on .tint-s, 76 px): focused, light and 6 % larger with its shadow; the rating on
- * show ([picked]) in the open pill's veil and ring, its icon in the accent. Its name under it, crossfading to the
- * focused weight, both laid out so the buttons never move.
+ * A rating's round button, Vesper Home's round glass button ([GlassButton], 68 px): focused, its light glass in the bright
+ * ring, 6 % larger; the rating on show ([picked]) in the accent's ring, an active filter chip's, its icon in the accent.
+ * Its name under it, crossfading to the focused weight, both laid out so the buttons never move.
  */
 @Composable
 private fun RateButton(rating: String, picked: Boolean, requester: FocusRequester, modifier: Modifier, onFocus: (Boolean) -> Unit,
                        onClick: () -> Unit) {
-    val scale = LocalDensity.current.density
     var focused by remember { mutableStateOf(false) }
-    val lift = focusLift(focused)
-    val shadow = remember(scale) { Baked.shadow(RATE_SIZE, RATE_SIZE, RATE_SIZE / 2, RATE_LIFT, scale) }
+    val lift = cinemaFocus(focused)
     val accent = LocalLook.current.accentOnArt
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(modifier
-            .size(RATE_SIZE.dp)
+        GlassButton(null, RatingIcons.of(rating), onClick, modifier
             .focusRequester(requester)
             .onFocusChanged {
                 focused = it.isFocused
                 onFocus(it.isFocused)
-            }
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .graphicsLayer {
-                val grown = 1f + .06f * lift.value
-                scaleX = grown
-                scaleY = grown
-            }
-            .drawBehind {
-                val p = lift.value
-                val radius = size.height / 2
-                if (p > .01f) {
-                    val pad = (Baked.SHADOW_PAD * scale).roundToInt()
-                    drawImage(shadow, dstOffset = IntOffset(-pad, -pad), dstSize = IntSize(shadow.width, shadow.height), alpha = p)
-                }
-                if (p < .99f) {
-                    if (picked) chosen(radius) else tint(radius)
-                }
-                if (p > .01f) drawRoundRect(Look.Dark.text.copy(alpha = p), cornerRadius = CornerRadius(radius))
-            },
-            contentAlignment = Alignment.Center) {
-            Icon(RatingIcons.of(rating), lerp(if (picked) accent else Look.Dark.text, Look.Dark.ink, lift.value), size = RATE_ICON.dp)
-        }
+            }, height = RATE_SIZE, iconColor = if (picked) accent else null, active = picked)
         Box(contentAlignment = Alignment.Center) {
             val label = stringResource(RatingIcons.label(rating))
-            BasicText(label, style = PlayerStyles.endLabel, maxLines = 1, modifier = Modifier.graphicsLayer { alpha = 1f - lift.value })
-            BasicText(label, style = PlayerStyles.endLabelOn, maxLines = 1, modifier = Modifier.graphicsLayer { alpha = lift.value })
+            BasicText(label, style = PlayerStyles.endLabel.copy(shadow = Cinema.shadow), maxLines = 1,
+                modifier = Modifier.graphicsLayer { alpha = 1f - lift.value })
+            BasicText(label, style = PlayerStyles.endLabelOn.copy(shadow = Cinema.shadow), maxLines = 1,
+                modifier = Modifier.graphicsLayer { alpha = lift.value })
         }
     }
-}
-
-/** The rating on show, as the pill whose panel is open (QuienEsEste): a light veil inside a ring. */
-private fun DrawScope.chosen(radius: Float) {
-    val ring = 1.5.dp.toPx()
-    drawRoundRect(Look.Player.pillActive, cornerRadius = CornerRadius(radius))
-    drawRoundRect(Look.Player.pillActiveRing, topLeft = Offset(ring / 2, ring / 2), size = Size(size.width - ring, size.height - ring),
-        cornerRadius = CornerRadius(radius - ring / 2), style = Stroke(ring))
 }
 
 /**
@@ -564,8 +515,9 @@ private fun DrawScope.chosen(radius: Float) {
 private fun SimilarRow(focus: EndFocus, cards: List<Title>, onOpen: ((Title) -> Unit)?) {
     val density = LocalDensity.current
     val pivot = remember(density) { PivotSpec(with(density) { ROW_ROOM.dp.toPx() }) }
-    BasicText(stringResource(R.string.row_similar), style = PlayerStyles.endRow, maxLines = 1,
-        modifier = Modifier.offset(ROW_X.dp, ROW_TITLE_Y.dp))
+    // Vesper Home's shelf's heading (HomeActivity.header): its name in tracked capitals
+    Caps(stringResource(R.string.row_similar), 22, Cinema.text.copy(alpha = .88f), Modifier.offset(ROW_X.dp, ROW_TITLE_Y.dp),
+        shadow = true)
     CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
         LazyRow(
             state = focus.list,
@@ -591,7 +543,7 @@ private fun SimilarRow(focus: EndFocus, cards: List<Title>, onOpen: ((Title) -> 
             }
         }
     }
-    BasicText(stringResource(R.string.end_hint), style = PlayerStyles.endNote, maxLines = 1, modifier = Modifier.offset(ROW_X.dp, HINT_Y.dp))
+    KeysPill(stringResource(R.string.end_hint), Modifier.offset(ROW_X.dp, HINT_Y.dp))
 }
 
 /** A card's line: its year, its length and whether it was watched (as its tick, ui/Seen.kt). */

@@ -47,24 +47,21 @@ import com.vesper.tv.ai.Recap
 import com.vesper.tv.ai.RecapState
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.ui.GUTTER
-import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
-import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.PlayerStyles
 import kotlinx.coroutines.android.awaitFrame
 import java.time.Instant
-import java.util.Locale
 
 /** The paragraphs' column (PonmeAlDia: 980 wide, lines 38 apart, 20 between paragraphs). */
 private const val RECAP_WIDTH = 980
 private const val RECAP_LINE = 38
 private const val RECAP_GAP = 20
 /**
- * The paragraphs' room: from 324 (the eyebrow, the logo and the line above them) to 842, which leaves the
- * buttons (44 + 64) clear of the note at the foot (at 990).
+ * The paragraphs' room: from 324 (the eyebrow, the logo and the line above them) to 828, which leaves the
+ * buttons (44 + 68) clear of the note at the foot (at 964).
  */
-private const val RECAP_ROOM = 518
+private const val RECAP_ROOM = 504
 
 /** Whether paragraphs fit Ponme al día's column, measured as they will draw (Recap.fitted cuts them to it). */
 @Composable
@@ -87,8 +84,8 @@ internal fun rememberRecapFits(): (List<String>) -> Boolean {
  * the title's backdrop, the dim, the eyebrow with its spark, the logo, where the text stops, the text (or
  * Gemini at work, or why there is none), the buttons and the note at the foot. Dark in every mode. The
  * text fades in and the buttons glide down with it; the first button keeps the focus all along. [inset]: where the
- * column starts, 120 over the video, the page's gutter over a page, whose rail stays on show (from 120 the text ran
- * under it).
+ * column starts, the margin over the video ([EDGE]), the page's gutter over a page. The eyebrow is Vesper Home's (the
+ * accent's tracked capitals, [VideoEyebrow]), the buttons its glass pills ([PlayerButton]).
  */
 @Composable
 internal fun RecapScreen(
@@ -102,17 +99,12 @@ internal fun RecapScreen(
     first: FocusRequester,
     onResume: () -> Unit,
     onClose: (() -> Unit)?,
-    inset: Int = 120,
+    inset: Int = EDGE,
 ) {
-    val locale = LocalContext.current.resources.configuration.locales[0] ?: Locale.ROOT
     Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(Look.Player.recapDim))) {
         Column(Modifier.offset(inset.dp, 120.dp).width(RECAP_WIDTH.dp)) {
-            Row(Modifier.height(22.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.spark, LocalLook.current.accentOnArt, size = 22.dp)
-                BasicText(eyebrow.uppercase(locale), style = PlayerStyles.recapEyebrow, maxLines = 1)
-            }
-            Spacer(Modifier.height(22.dp))
+            VideoEyebrow(eyebrow, Modifier.height(26.dp), icon = Icons.spark)
+            Spacer(Modifier.height(18.dp))
             PlayerLogo(title.logo, title.name, 420, 78, nameWidth = RECAP_WIDTH)
             Spacer(Modifier.height(20.dp))
             BasicText(line.orEmpty(), style = PlayerStyles.recapLine, maxLines = 1, overflow = TextOverflow.Ellipsis,

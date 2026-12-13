@@ -9,8 +9,8 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,7 +61,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -104,10 +103,12 @@ import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.spokenMinutes
 import com.vesper.tv.jellyfin.spokenRating
 import com.vesper.tv.ui.Marked
+import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Icon
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
+import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.PersonPhoto
 import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.focusLift
@@ -127,70 +128,69 @@ internal enum class PanelKind(val pauses: Boolean) {
 /** The paused video's pills (QuienEsEste): which of ¿Quién es este? and Buscar una escena it offers. */
 internal class PausedPills(val xray: Boolean, val scenes: Boolean)
 
-/** A side panel's list begins this far from the top and ends this far over the foot (docs/redesign: .side's padding). */
-internal const val PANEL_TOP = 56
-private const val PANEL_BOTTOM = 48
-/** What a focused row keeps from the screen's edges as its list scrolls: its growth is never cut. */
-private const val PANEL_ROOM = 24
+/**
+ * A side panel's list begins this far from its sheet's top and ends this far over its foot (Vesper Home's settings pane:
+ * its header's top, its list's foot).
+ */
+internal const val PANEL_TOP = 34
+internal const val PANEL_BOTTOM = 28
+/**
+ * What a focused row keeps from the sheet's edges as its list scrolls: its growth and ring are never cut, nor faded where
+ * the list fades into the card ([FADE_EDGE]).
+ */
+private const val PANEL_ROOM = FADE_EDGE + 6
 /** Room over a list under a heading of its own (Episodios' seasons and episodes), for its first row's growth. */
 private const val LIST_TOP = 8
 
 /**
- * A side panel's list over the panel's whole height, its first line [PANEL_TOP] from the top and its last [PANEL_BOTTOM]
- * over the foot: it scrolls under the focus, which keeps [PANEL_ROOM] from the screen's edges (the user, 8 December 2026:
- * a focused row, grown, was cut where the list ended 56 px from the top and 48 from the foot).
+ * A card's list, the card as tall as it up to its most ([VideoSheet.MAX_H]), its first line [PANEL_TOP] from the card's
+ * top and its last [PANEL_BOTTOM] over its foot: a longer one scrolls under the focus, which keeps [PANEL_ROOM] from the
+ * card's edges (the user, 8 December 2026: a focused row, grown, was cut where the list ended), the rows fading into the
+ * card where more of them lies past its edge ([fadedEdges]).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun PanelColumn(content: @Composable ColumnScope.() -> Unit) {
+    val scroll = rememberScrollState()
     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = PANEL_TOP.dp, bottom = PANEL_BOTTOM.dp),
+        Column(Modifier.fillMaxWidth().fadedEdges(scroll).verticalScroll(scroll).padding(top = PANEL_TOP.dp, bottom = PANEL_BOTTOM.dp),
             content = content)
     }
 }
 
 /**
- * A side panel over the video (docs/redesign: .paneldim and .side): the dim, what plays top left and, for
- * a panel that paused it, that it waits; the panel at the right, coming in from its edge as the dim fades
- * in, its list the panel's whole height ([PanelColumn]). Left and Right go nowhere from inside it.
+ * A panel over the video, Vesper Home's settings drawer made a floating card (look.md §7): the video dimmed evenly
+ * ([PANEL_DIM]), what plays top left and, for a panel that paused it, that it waits; the panel on a card of glass at the
+ * right, in the screen's middle ([GlassSheet]: over the video its tint), as tall as its list up to its most
+ * ([PanelColumn]). Left and Right go nowhere from inside it.
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 internal fun AnimatedVisibilityScope.SidePanel(playback: Playback, paused: Boolean, head: (@Composable () -> Unit)? = null,
                                                 clear: Boolean = false, content: @Composable BoxScope.() -> Unit) {
-    val dim = Look.Player.panelDim
     // Sincronización lifts the dim and what plays top left (200 ms), so the picture shows as it is
     val shade by animateFloatAsState(if (clear) 0f else 1f, tween(200), label = "dim")
-    Box(Modifier.fillMaxSize().drawBehind {
-        if (shade > .01f) drawRect(Brush.horizontalGradient(0f to dim[0], .6f to dim[1], 1f to dim[2]), alpha = shade)
-    }) {
+    Box(Modifier.fillMaxSize().drawBehind { if (shade > .01f) drawRect(PANEL_DIM, alpha = shade) }) {
         if (head != null) head() else playback.nowPlaying?.let { now ->
-            Column(Modifier.offset(120.dp, 72.dp).graphicsLayer { alpha = shade }) {
-                BasicText(playingLine(now), style = PlayerStyles.playing, maxLines = 1)
+            Column(Modifier.offset(EDGE.dp, 72.dp).width(PLAYING_W.dp).graphicsLayer { alpha = shade }) {
+                BasicText(playingLine(now), style = PlayerStyles.playing.copy(shadow = Cinema.shadow), maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
                 if (paused) {
-                    BasicText(stringResource(R.string.player_panel_paused), style = PlayerStyles.playingNote,
+                    BasicText(stringResource(R.string.player_panel_paused), style = PlayerStyles.playingNote.copy(shadow = Cinema.shadow),
                         modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }
-        // The panel comes in from the right as the dim fades in (Movimiento: side panels, 260 ms)
-        Box(Modifier.align(Alignment.TopEnd)
-            .animateEnterExit(enter = slideInHorizontally(tween(PANEL_MS, easing = SOFT)) { it / 12 },
-                exit = slideOutHorizontally(tween(160)) { it / 12 })) {
-            Box(Modifier.width(780.dp).fillMaxHeight()
-                .drawBehind {
-                    val edge = 64.dp.toPx()
-                    val side = Look.Player.side
-                    drawRect(Brush.horizontalGradient(0f to side[0], edge / size.width to side[1], 1f to side[2]))
-                    drawRect(Brush.verticalGradient(0f to Color.Transparent, .3f to Look.Player.sideLine, .7f to Look.Player.sideLine,
-                        1f to Color.Transparent), topLeft = Offset(edge, 0f), size = Size(1.dp.toPx(), size.height))
-                }
-                .padding(start = 96.dp, end = 64.dp)
-                .focusProperties {
-                    left = FocusRequester.Cancel
-                    right = FocusRequester.Cancel
-                },
-                content = content)
+        // The card grows in from 94 % as the dim fades in, and back a little as it all fades out (look.md §9: a sheet
+        // opening); with Menos animaciones it only fades
+        val from = if (Motion.less) 1f else SHEET_FROM
+        Box(Modifier.align(Alignment.CenterEnd).padding(end = VideoSheet.MARGIN.dp)
+            .animateEnterExit(enter = scaleIn(tween(PANEL_MS, easing = SOFT), initialScale = from),
+                exit = scaleOut(tween(FADE_MS), targetScale = if (Motion.less) 1f else SHEET_TO))) {
+            GlassSheet(Modifier.focusProperties {
+                left = FocusRequester.Cancel
+                right = FocusRequester.Cancel
+            }, content = content)
         }
     }
 }
@@ -242,15 +242,15 @@ internal fun AnimatedVisibilityScope.EpisodesPanel(controls: Controls, playback:
         onDispose { if (controls.panelBack === back) controls.panelBack = null }
     }
     SidePanel(playback, paused = true) {
-        Column(Modifier.fillMaxSize().padding(top = PANEL_TOP.dp)) {
+        Column(Modifier.fillMaxWidth().padding(top = PANEL_TOP.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 BasicText(stringResource(R.string.player_buttons_episodes), style = PlayerStyles.panelTitle,
-                    modifier = Modifier.padding(start = 22.dp))
+                    modifier = Modifier.padding(start = VideoSheet.INSET.dp))
                 val shown = seasons.firstOrNull { it.id == season }
                 if (seasons.size > 1 && shown != null) {
-                    OsdPill(seasonName(shown), Icons.chevronDown, onClick = { picking = !picking },
-                        Modifier.focusRequester(pill).focusProperties { up = FocusRequester.Cancel }, iconAfter = true)
+                    GlassButton(seasonName(shown), Icons.chevronDown, onClick = { picking = !picking },
+                        Modifier.focusRequester(pill).focusProperties { up = FocusRequester.Cancel }, onGlass = true, iconAfter = true)
                 }
             }
             val hasPill = seasons.size > 1
@@ -272,8 +272,9 @@ internal fun AnimatedVisibilityScope.EpisodesPanel(controls: Controls, playback:
 private fun SeasonList(seasons: List<Season>, shown: java.util.UUID?, pill: FocusRequester, onPick: (java.util.UUID) -> Unit) {
     val focus = remember { FocusRequester() }
     val start = seasons.indexOfFirst { it.id == shown }.coerceAtLeast(0)
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0))
     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp)) {
-        LazyColumn(Modifier.fillMaxSize(), state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0)),
+        LazyColumn(Modifier.fillMaxWidth().fadedEdges(state), state = state,
             contentPadding = PaddingValues(top = LIST_TOP.dp, bottom = PANEL_BOTTOM.dp)) {
             itemsIndexed(seasons, key = { _, it -> it.id }) { index, item ->
                 val note = pluralStringResource(R.plurals.episodes, item.episodes, item.episodes) +
@@ -314,7 +315,8 @@ private fun EpisodeList(list: List<Episode>, controls: Controls, playback: Playb
     val focus = remember { FocusRequester() }
     // Up from the first one goes to the season's pill, or nowhere (the resting place is up there too)
     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp)) {
-        LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(top = LIST_TOP.dp, bottom = PANEL_BOTTOM.dp)) {
+        LazyColumn(Modifier.fillMaxWidth().fadedEdges(state), state = state,
+            contentPadding = PaddingValues(top = LIST_TOP.dp, bottom = PANEL_BOTTOM.dp)) {
             itemsIndexed(list, key = { _, it -> it.id }) { index, episode ->
                 val isPlaying = episode.id == playing
                 val tag = when (marks?.marks?.get(episode.id)) {
@@ -345,7 +347,8 @@ private fun seasonName(season: Season): String = when (season.number) {
 /**
  * An episode in the panel (docs/redesign: .erow): its still with its bar while begun and its tick once
  * watched, "5 · Resistir y sobrevivir" and how long, or, for the one playing, the accent's bars and what
- * is left of it; focused, the light fill and 3 % larger, as every row of a panel ([panelFocus]).
+ * is left of it; focused, Vesper Home's light fill in its ring and 2.5 % larger, as every row of a panel ([panelFocus]),
+ * its words staying light.
  */
 @Composable
 private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls, tag: String?, onClick: () -> Unit,
@@ -369,8 +372,8 @@ private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls,
         .height(110.dp)
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .panelFocus(lift, 18.dp)
-        .padding(horizontal = 14.dp),
+        .panelFocus(lift)
+        .padding(horizontal = VideoSheet.INSET.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
@@ -392,8 +395,7 @@ private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls,
         }
         Column(Modifier.weight(1f)) {
             val name = listOfNotNull(episode.number?.toString(), episode.name.takeIf { it.isNotEmpty() }).joinToString(" · ")
-            BasicText(name, style = PlayerStyles.episodeRow.copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
+            BasicText(name, style = PlayerStyles.episodeRow, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val left = remaining?.let { stringResource(R.string.left, spokenMinutes(it)) }
             val note = when {
                 playing -> listOfNotNull(stringResource(R.string.player_playing), left)
@@ -403,19 +405,18 @@ private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls,
             }.joinToString(" · ")
             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (playing) Equalizer(lerp(look.accentOnArt, Look.Dark.ink, p))
-                BasicText(note, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1,
+                if (playing) Equalizer(look.accentOnArt)
+                BasicText(note, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.body, p)), maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                // RELLENO or RESUMEN at the meta line's right, in the age badge's quiet look (ink on the focused row)
+                // RELLENO or RESUMEN at the meta line's right, in the age badge's quiet look
                 if (tag != null) {
-                    val ring = lerp(Look.Player.badgeRing, Look.Dark.inkNote, p)
-                    Box(Modifier.height(26.dp).drawBehind {
+                    val ring = Look.Player.badgeRing
+                    Box(Modifier.height(32.dp).drawBehind {
                         val line = 1.5.dp.toPx()
                         drawRoundRect(ring, topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
                             cornerRadius = CornerRadius(7.dp.toPx() - line / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(line))
-                    }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                        BasicText(tag, style = PlayerStyles.badge.copy(color = lerp(PlayerStyles.badge.color, Look.Dark.ink, p)),
-                            maxLines = 1)
+                    }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                        BasicText(tag, style = PlayerStyles.badge, maxLines = 1)
                     }
                 }
             }
@@ -453,12 +454,13 @@ internal fun AnimatedVisibilityScope.ChaptersPanel(controls: Controls, playback:
     val pictures = rows.any { it.picture != null }
     val start = playing.coerceAtLeast(0)
     val focus = remember { FocusRequester() }
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 1).coerceAtLeast(0))
     SidePanel(playback, paused = true) {
-        Column(Modifier.fillMaxSize().padding(top = PANEL_TOP.dp)) {
+        Column(Modifier.fillMaxWidth().padding(top = PANEL_TOP.dp)) {
             BasicText(stringResource(R.string.player_chapters), style = PlayerStyles.panelTitle,
-                modifier = Modifier.padding(start = 22.dp, bottom = 18.dp))
+                modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 18.dp))
             CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(PANEL_ROOM.dp)) {
-                LazyColumn(Modifier.fillMaxSize(), state = rememberLazyListState(initialFirstVisibleItemIndex = (start - 1).coerceAtLeast(0)),
+                LazyColumn(Modifier.fillMaxWidth().fadedEdges(state), state = state,
                     contentPadding = PaddingValues(top = LIST_TOP.dp, bottom = PANEL_BOTTOM.dp)) {
                     itemsIndexed(rows, key = { _, row -> row.number }) { index, row ->
                         val name = row.name ?: stringResource(R.string.player_chapter_number, row.number)
@@ -497,8 +499,8 @@ private fun PanelChapter(row: Chapters.Row, name: String, time: String, playing:
         .height(110.dp)
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .panelFocus(lift, 18.dp)
-        .padding(horizontal = 14.dp),
+        .panelFocus(lift)
+        .padding(horizontal = VideoSheet.INSET.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
@@ -511,12 +513,11 @@ private fun PanelChapter(row: Chapters.Row, name: String, time: String, playing:
             }
         }
         Column(Modifier.weight(1f)) {
-            BasicText(name, style = (if (playing) PlayerStyles.rowOn else PlayerStyles.row).copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)),
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            BasicText(time, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1,
+            BasicText(name, style = if (playing) PlayerStyles.rowOn else PlayerStyles.row, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(time, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.body, p)), maxLines = 1,
                 modifier = Modifier.padding(top = 4.dp))
         }
-        if (playing) Icon(Icons.check, lerp(look.accentOnArt, Look.Dark.ink, p), size = 28.dp)
+        if (playing) Icon(Icons.check, look.accentOnArt, size = 28.dp)
     }
 }
 
@@ -573,19 +574,19 @@ internal fun AnimatedVisibilityScope.InfoPanel(controls: Controls, playback: Pla
         }
         PanelColumn {
             if (title.logo != null) {
-                PlayingLogo(now, 420, 70, Modifier.padding(start = 22.dp, top = 6.dp, bottom = 18.dp))
+                PlayingLogo(now, 420, 70, Modifier.padding(start = VideoSheet.INSET.dp, top = 6.dp, bottom = 18.dp))
             } else {
                 BasicText(title.name, style = PlayerStyles.panelTitle, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 22.dp, top = 6.dp, bottom = 18.dp))
+                    modifier = Modifier.padding(start = VideoSheet.INSET.dp, top = 6.dp, bottom = 18.dp))
             }
             episodeLine(now)?.let { line ->
                 BasicText(line, style = PlayerStyles.episode, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 22.dp, bottom = 14.dp))
+                    modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 14.dp))
             }
-            InfoFacts(title, Modifier.padding(start = 22.dp))
+            InfoFacts(title, Modifier.padding(start = VideoSheet.INSET.dp))
             title.overview?.let { plot ->
                 BasicText(plot, style = PlayerStyles.infoPlot, maxLines = 7, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 22.dp, top = 18.dp))
+                    modifier = Modifier.padding(start = VideoSheet.INSET.dp, top = 18.dp))
             }
             // How it plays, a group under its heading (PanelGroup), as Audio y subtítulos' groups
             PanelGroup(stringResource(R.string.player_playback)) {
@@ -618,7 +619,7 @@ internal fun AnimatedVisibilityScope.InfoPanel(controls: Controls, playback: Pla
             }
             if (now.directors.isNotEmpty()) {
                 PanelHead(stringResource(R.string.part_directing), top = 30)
-                BasicText(now.directors.joinToString(", "), style = PlayerStyles.director, modifier = Modifier.padding(start = 22.dp))
+                BasicText(now.directors.joinToString(", "), style = PlayerStyles.director, modifier = Modifier.padding(start = VideoSheet.INSET.dp))
             }
         }
         // As the list shows: on its first row, or back on Versión's
@@ -650,9 +651,9 @@ private fun VersionChoices(playback: Playback, onPick: (java.util.UUID) -> Unit)
     val first = remember { FocusRequester() }
     PanelColumn {
         BasicText(stringResource(R.string.player_version), style = PlayerStyles.panelTitle,
-            modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+            modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 8.dp))
         BasicText(stringResource(R.string.player_version_note), style = PlayerStyles.panelNote,
-            modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp))
+            modifier = Modifier.padding(start = VideoSheet.INSET.dp, end = VideoSheet.INSET.dp, bottom = 14.dp))
         PanelGroup(null) {
             copies.forEachIndexed { index, copy ->
                 PanelRow(names[index], null, copy.id == now.title.id, onClick = { onPick(copy.id) },
@@ -690,9 +691,9 @@ private fun TechPanel(playback: Playback) {
     val first = remember { FocusRequester() }
     PanelColumn {
         BasicText(stringResource(R.string.player_tech), style = PlayerStyles.panelTitle,
-            modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+            modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 8.dp))
         BasicText(stringResource(R.string.player_tech_note), style = PlayerStyles.panelNote,
-            modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp))
+            modifier = Modifier.padding(start = VideoSheet.INSET.dp, end = VideoSheet.INSET.dp, bottom = 14.dp))
         PanelGroup(stringResource(R.string.player_tech_picture)) {
             InfoRow(Icons.tv, stringResource(R.string.player_tech_size), details.size,
                 modifier = Modifier.focusRequester(first).focusProperties { up = FocusRequester.Cancel })
@@ -756,11 +757,11 @@ private fun InfoFacts(title: Title, modifier: Modifier) {
             part()
         }
         title.ageRating?.let { age ->
-            Box(Modifier.height(28.dp).drawBehind {
+            Box(Modifier.height(32.dp).drawBehind {
                 val line = 1.5.dp.toPx()
                 drawRoundRect(Look.Player.badgeRing, topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
                     cornerRadius = CornerRadius(7.dp.toPx() - line / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(line))
-            }.padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
+            }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
                 BasicText(age, style = PlayerStyles.badge, maxLines = 1)
             }
         }
@@ -768,8 +769,9 @@ private fun InfoFacts(title: Title, modifier: Modifier) {
 }
 
 /**
- * A row of Info's (.rowx with its value): its icon, its name and, at the right, how it is; focused, the light fill and
- * 3 % larger ([panelFocus]). The check of direct playback is the accent's.
+ * A row of Info's, Vesper Home's settings row with its value: its icon, its name and, at the right, how it is; focused,
+ * the light fill in its ring and 2.5 % larger ([panelFocus]), the words staying light. The check of direct playback is
+ * the accent's.
  */
 @Composable
 private fun InfoRow(icon: ImageVector, label: String, value: String?, modifier: Modifier = Modifier, accent: Boolean = false,
@@ -780,19 +782,19 @@ private fun InfoRow(icon: ImageVector, label: String, value: String?, modifier: 
     val p = lift.value
     Row(modifier
         .fillMaxWidth()
-        .height(56.dp)
+        .height(ROW_H.dp)
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .panelFocus(lift, 16.dp)
-        .padding(horizontal = 22.dp),
+        .panelFocus(lift)
+        .padding(horizontal = VideoSheet.INSET.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Icon(icon, lerp(if (accent) look.accentOnArt else Look.Dark.text, Look.Dark.ink, p), size = 22.dp)
-        BasicText(label, style = PlayerStyles.row.copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1)
+        Icon(icon, if (accent) look.accentOnArt else Look.Dark.text, size = 24.dp)
+        BasicText(label, style = PlayerStyles.row, maxLines = 1)
         if (value != null) {
-            // At the row's right end (.v: margin-left auto)
-            BasicText(value, style = PlayerStyles.rowValue.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p),
+            // At the row's right end (Vesper Home's row value)
+            BasicText(value, style = PlayerStyles.rowValue.copy(color = lerp(Look.Dark.meta, Look.Dark.text, p),
                 textAlign = TextAlign.End), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
     }
@@ -820,7 +822,7 @@ internal fun AnimatedVisibilityScope.CastPanel(playback: Playback, covered: Bool
     SidePanel(playback, paused = false) {
         PanelColumn {
             BasicText(stringResource(R.string.row_cast), style = PlayerStyles.panelTitle,
-                modifier = Modifier.padding(start = 22.dp, bottom = 18.dp))
+                modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 18.dp))
             cast.forEachIndexed { index, person ->
                 PanelPerson(person, onClick = {
                     last = index
@@ -830,7 +832,7 @@ internal fun AnimatedVisibilityScope.CastPanel(playback: Playback, covered: Bool
                     .then(if (index == cast.lastIndex) Modifier.focusProperties { down = FocusRequester.Cancel } else Modifier))
             }
             BasicText(stringResource(if (now.title.kind == Kind.EPISODE) R.string.player_cast_note_episode else R.string.player_cast_note_film),
-                style = PlayerStyles.panelNote, modifier = Modifier.padding(start = 22.dp, top = 18.dp))
+                style = PlayerStyles.panelNote, modifier = Modifier.padding(start = VideoSheet.INSET.dp, top = 18.dp))
         }
     }
     LaunchedEffect(Unit) {
@@ -867,8 +869,8 @@ private fun PanelPerson(person: Person, onClick: () -> Unit, modifier: Modifier,
         .height(if (large) 118.dp else 96.dp)
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .panelFocus(lift, 18.dp)
-        .padding(horizontal = 14.dp),
+        .panelFocus(lift)
+        .padding(horizontal = VideoSheet.INSET.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
@@ -876,13 +878,13 @@ private fun PanelPerson(person: Person, onClick: () -> Unit, modifier: Modifier,
         PersonPhoto(person.photo, Server.PHOTO, Server.PHOTO, Look.Dark.chip, Look.Dark.meta,
             Modifier.size(if (large) 92.dp else 76.dp).clip(CircleShape))
         Column(Modifier.weight(1f)) {
-            BasicText(name, style = (if (large) PlayerStyles.xrayName else PlayerStyles.episodeRow)
-                .copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(name, style = if (large) PlayerStyles.xrayName else PlayerStyles.episodeRow, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
             // ¿Quién es este? says what OK does under its rows, once
             val line = if (large) note.orEmpty()
             else listOfNotNull(note, if (focused) stringResource(R.string.player_open_page) else null).joinToString(" · ")
             if (line.isNotEmpty()) {
-                BasicText(line, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1,
+                BasicText(line, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.body, p)), maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
         }
@@ -909,14 +911,14 @@ internal fun AnimatedVisibilityScope.XrayPanel(controls: Controls, playback: Pla
     val rows = remember(named) { named.map { FocusRequester() } }
     var last by remember { mutableStateOf(0) }
     SidePanel(playback, paused = false, head = { PausedHead(now, PanelKind.XRAY, pills) }) {
-        Column(Modifier.fillMaxSize().padding(top = PANEL_TOP.dp)) {
+        PanelColumn {
             BasicText(stringResource(R.string.xray_title), style = PlayerStyles.panelTitle,
-                modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+                modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 8.dp))
             when (val shown = state) {
                 is XrayState.Ready -> {
                     val minutes = spokenWindow(minOf(shown.around.window, at))
                     BasicText(pluralStringResource(R.plurals.xray_window, minutes, minutes), style = PlayerStyles.xraySub,
-                        modifier = Modifier.padding(start = 22.dp, bottom = 22.dp))
+                        modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 22.dp))
                     shown.around.named.forEachIndexed { index, found ->
                         PanelPerson(found.person, onClick = {
                             last = index
@@ -927,10 +929,10 @@ internal fun AnimatedVisibilityScope.XrayPanel(controls: Controls, playback: Pla
                             name = found.character, note = "${found.person.name} · ${agoText(at - found.last)}", large = true)
                     }
                     BasicText(stringResource(R.string.xray_note), style = PlayerStyles.panelNote,
-                        modifier = Modifier.padding(start = 22.dp, top = 26.dp))
+                        modifier = Modifier.padding(start = VideoSheet.INSET.dp, top = 26.dp))
                 }
                 is XrayState.Working -> BasicText(stringResource(if (shown.reading) R.string.recap_reading else R.string.xray_working),
-                    style = PlayerStyles.xraySub, modifier = Modifier.padding(start = 22.dp, end = 22.dp))
+                    style = PlayerStyles.xraySub, modifier = Modifier.padding(start = VideoSheet.INSET.dp, end = VideoSheet.INSET.dp))
                 is XrayState.Empty -> {
                     val minutes = spokenWindow(shown.window)
                     val text = when (shown.why) {
@@ -938,7 +940,7 @@ internal fun AnimatedVisibilityScope.XrayPanel(controls: Controls, playback: Pla
                         NoText.NO_SUBTITLES -> stringResource(R.string.recap_no_subtitles)
                         else -> stringResource(R.string.recap_failed)
                     }
-                    BasicText(text, style = PlayerStyles.xraySub, modifier = Modifier.padding(start = 22.dp, end = 22.dp))
+                    BasicText(text, style = PlayerStyles.xraySub, modifier = Modifier.padding(start = VideoSheet.INSET.dp, end = VideoSheet.INSET.dp))
                 }
             }
         }
@@ -969,12 +971,13 @@ internal fun AnimatedVisibilityScope.XrayPanel(controls: Controls, playback: Pla
  */
 @Composable
 private fun PausedHead(now: NowPlaying, open: PanelKind, pills: PausedPills) {
-    Row(Modifier.offset(120.dp, 64.dp).height(30.dp), verticalAlignment = Alignment.CenterVertically,
+    Row(Modifier.offset(EDGE.dp, 64.dp).height(30.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(Icons.pause, Look.Dark.text, size = 22.dp)
-        BasicText(playingLine(now), style = PlayerStyles.playing, maxLines = 1)
+        BasicText(playingLine(now), style = PlayerStyles.playing.copy(shadow = Cinema.shadow), maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.width(PLAYING_W.dp))
     }
-    Row(Modifier.offset(120.dp, 112.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.offset(EDGE.dp, 112.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         if (pills.xray) {
             OsdPill(stringResource(R.string.xray_title), Icons.who, onClick = {}, Modifier.focusProperties { canFocus = false },
                 active = open == PanelKind.XRAY)
@@ -1061,7 +1064,7 @@ internal fun AnimatedVisibilityScope.ScenesPanel(controls: Controls, playback: P
     SidePanel(playback, paused = false, head = { PausedHead(now, PanelKind.SCENES, pills) }) {
         PanelColumn {
             BasicText(stringResource(R.string.scenes_title), style = PlayerStyles.panelTitle,
-                modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+                modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 8.dp))
             val request = when (val shown = state) {
                 is SceneState.Working -> shown.request
                 is SceneState.Ready -> shown.request
@@ -1070,7 +1073,7 @@ internal fun AnimatedVisibilityScope.ScenesPanel(controls: Controls, playback: P
             }
             BasicText(if (request == null) stringResource(R.string.scenes_listen) else stringResource(R.string.scenes_request, request),
                 style = PlayerStyles.xraySub, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 22.dp))
+                modifier = Modifier.padding(start = VideoSheet.INSET.dp, end = VideoSheet.INSET.dp, bottom = 22.dp))
             when (val shown = state) {
                 is SceneState.Ready -> shown.moments.forEachIndexed { index, moment ->
                     MomentRow(moment, onClick = { onJump(moment) }, modifier = Modifier.focusRequester(rows[index])
@@ -1080,7 +1083,7 @@ internal fun AnimatedVisibilityScope.ScenesPanel(controls: Controls, playback: P
                     shown.reading -> R.string.recap_reading
                     shown.asking -> R.string.scenes_asking
                     else -> R.string.scenes_working
-                }), style = PlayerStyles.panelNote, modifier = Modifier.padding(start = 22.dp, end = 22.dp))
+                }), style = PlayerStyles.panelNote, modifier = Modifier.padding(start = VideoSheet.INSET.dp, end = VideoSheet.INSET.dp))
                 is SceneState.Empty -> BasicText(stringResource(when (shown.why) {
                     NoText.NOT_FOUND -> R.string.scenes_not_found
                     NoText.NOT_HEARD -> R.string.scenes_not_heard
@@ -1089,23 +1092,23 @@ internal fun AnimatedVisibilityScope.ScenesPanel(controls: Controls, playback: P
                     NoText.QUOTA -> R.string.recap_quota
                     NoText.KEY -> R.string.recap_key
                     else -> R.string.recap_failed
-                }), style = PlayerStyles.panelNote, modifier = Modifier.padding(start = 22.dp, end = 22.dp))
+                }), style = PlayerStyles.panelNote, modifier = Modifier.padding(start = VideoSheet.INSET.dp, end = VideoSheet.INSET.dp))
                 SceneState.Listening -> {}
             }
             // Buscar otra: the recogniser again (none on the TV: nothing to offer)
             val noVoice = (state as? SceneState.Empty)?.why == NoText.NO_VOICE
             if (state !is SceneState.Working && !noVoice) {
-                PlayerButton(stringResource(if (state is SceneState.Listening) R.string.scenes_speak else R.string.scenes_again),
+                GlassButton(stringResource(if (state is SceneState.Listening) R.string.scenes_speak else R.string.scenes_again),
                     Icons.mic, onClick = { speak() },
-                    modifier = Modifier.padding(start = 14.dp, top = 24.dp).focusRequester(again)
+                    modifier = Modifier.padding(top = 24.dp).focusRequester(again)
                         .focusProperties {
                             if (moments.isEmpty()) up = FocusRequester.Cancel
                             down = FocusRequester.Cancel
-                        }, small = true)
+                        }, onGlass = true)
             }
             if (moments.isNotEmpty()) {
                 BasicText(stringResource(R.string.scenes_note), style = PlayerStyles.panelNote,
-                    modifier = Modifier.padding(start = 22.dp, top = 26.dp, end = 22.dp))
+                    modifier = Modifier.padding(start = VideoSheet.INSET.dp, top = 26.dp, end = VideoSheet.INSET.dp))
             }
         }
     }
@@ -1129,13 +1132,13 @@ private fun MomentRow(moment: Moment, onClick: () -> Unit, modifier: Modifier) {
         .padding(vertical = 4.dp)
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-        .panelFocus(lift, 18.dp)
-        .padding(horizontal = 22.dp, vertical = 16.dp),
+        .panelFocus(lift)
+        .padding(horizontal = VideoSheet.INSET.dp, vertical = 16.dp),
     ) {
         val time = PlayerTime.of((moment.start * 1000).toLong() + (Scenes.LEAD * 1000).toLong())
         val note = if (moment.ahead) "$time · ${stringResource(R.string.scenes_ahead)}" else time
-        BasicText(note, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.inkNote, p)), maxLines = 1)
-        BasicText(stringResource(R.string.scenes_line, moment.line), style = PlayerStyles.episodeRow.copy(color = lerp(Look.Dark.text, Look.Dark.ink, p)),
+        BasicText(note, style = PlayerStyles.episodeNote.copy(color = lerp(Look.Dark.meta, Look.Dark.body, p)), maxLines = 1)
+        BasicText(stringResource(R.string.scenes_line, moment.line), style = PlayerStyles.episodeRow,
             maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.R
+import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.PlayerStyles
 import kotlinx.coroutines.android.awaitFrame
 
@@ -33,12 +34,12 @@ internal fun AnimatedVisibilityScope.LiveTracksPanel(playback: Playback, line: S
     val first = remember { FocusRequester() }
     SidePanel(playback, paused = false, head = {
         // Where the video player says what plays, left of the panel
-        BasicText(line, style = PlayerStyles.playing, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.offset(120.dp, 72.dp).widthIn(max = LINE_W.dp))
+        BasicText(line, style = PlayerStyles.playing.copy(shadow = Cinema.shadow), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.offset(EDGE.dp, 72.dp).widthIn(max = PLAYING_W.dp))
     }) {
         PanelColumn {
             BasicText(stringResource(R.string.player_audio_subtitles), style = PlayerStyles.panelTitle,
-                modifier = Modifier.padding(start = 22.dp, bottom = 8.dp))
+                modifier = Modifier.padding(start = VideoSheet.INSET.dp, bottom = 8.dp))
             TrackGroups(playback, first, live = true)
         }
         // As the list shows: on the sound playing, or on the subtitles where the channel has one sound
@@ -48,6 +49,3 @@ internal fun AnimatedVisibilityScope.LiveTracksPanel(playback: Playback, line: S
         }
     }
 }
-
-/** The line top left keeps 40 px from the panel: the screen's 1920 less the panel's 780, its 120 from the left and 40. */
-private const val LINE_W = 1920 - 780 - 120 - 40
