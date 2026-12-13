@@ -50,7 +50,8 @@ Card sizes:
 | Inicio's posters | 240x360 |
 | Inicio's landscape cards | 313x176, five to a row |
 | Seguir viendo | three to a row |
-| Posters inside a sheet | 132x198 |
+| Posters inside a sheet (the ficha, Persona) | 132x198 |
+| Buscar's results | Inicio's 240x360: the household found smaller ones «muy pequeños» (9 December) |
 | A sheet's episode and saga tiles | 347x195 |
 
 A focused card:

@@ -284,7 +284,12 @@ class Suite : ShotTest() {
         "back shot:vuelta")
 
     @Test
-    fun milista() = play(Screens.named("milista"), "shot:peliculas right*2 shot:peliculas-derecha down shot:series")
+    fun milista() = play(Screens.named("milista"), "shot:peliculas right*2 shot:peliculas-derecha down@0,60,120,220 shot:series " +
+        "up shot:vuelta")
+
+    /** Mi lista with nothing in it: its sentence on glass where the rows come, over Inicio's light. */
+    @Test
+    fun milistaVacia() = play(Screens.named("milista-vacia"), "shot:vacia")
 
     /** Mi lista with titles that have no picture: their own covers, the first focused, Right to one with its picture. */
     @Test
@@ -307,8 +312,17 @@ class Suite : ShotTest() {
     @Test
     fun buscar() = play(Screens.named("buscar"), "shot:teclado right*7 shot:top10")
 
+    /** Buscar's keys: down to Voz, Espacio and Borrar, each lit in turn and never over the key beside it. */
     @Test
-    fun buscarFaro() = play(Screens.named("buscar-faro"), "shot:resultados")
+    fun buscarTeclas() = play(Screens.named("buscar"), "down*4 shot:voz right shot:espacio right shot:borrar")
+
+    /** Buscar on a fresh install, before any Top 10: its sentence on glass where the results come. */
+    @Test
+    fun buscarVacio() = play(Screens.named("buscar-vacio"), "shot:inicio")
+
+    @Test
+    fun buscarFaro() = play(Screens.named("buscar-faro"), "shot:resultados up shot:borrar-todo down*5 shot:borrar down " +
+        "shot:sugerencia")
 
     /**
      * Buscar's results read from the sofa: Para lo que pides, Películas with a service's film, Series and Personas, the
@@ -620,15 +634,15 @@ class Suite : ShotTest() {
 
     /**
      * Deleting a game in Juegos (Kodyfin's retro study, Deleting a game): the hero's Eliminar and its confirmation (Cancelar
-     * focused, Eliminar también las partidas for a game left), Back to Eliminar; then OK held on Salto de Nube, the last
-     * of its row: its menu, the confirmation, Eliminar frame by frame (its cards and its row fade away, the rows after it
-     * rise, the focus on the row now in its place) and the notice; then the last row's game, the focus up to the row
-     * before it.
+     * first and focused, Eliminar and Eliminar también las partidas in red under it for a game left), Back to Eliminar;
+     * then OK held on Salto de Nube, the last of its row: its menu, the confirmation, Eliminar frame by frame (its cards
+     * and its row fade away, the rows after it rise, the focus on the row now in its place) and the notice; then the last
+     * row's game, the focus up to the row before it.
      */
     @Test
     fun juegosEliminar() = play(Screens.named("juegos"), "right*3 shot:eliminar ok shot:confirmar back shot:cancelado " +
-        "down*3 hold shot:menu down*3 ok shot:confirmar-tarjeta up*2 ok@0,120,240,360,480,640 shot:eliminado " +
-        "down*2 hold down ok up ok@0,240,480 shot:ultima-fila")
+        "down*3 hold shot:menu down*3 ok shot:confirmar-tarjeta down ok@0,120,240,360,480,640 shot:eliminado " +
+        "down*2 hold down ok down ok@0,240,480 shot:ultima-fila")
 
     /** Juegos while a song plays: Up from its buttons to the capsule's mark (Juegos takes Up itself), Back down again. */
     @Test

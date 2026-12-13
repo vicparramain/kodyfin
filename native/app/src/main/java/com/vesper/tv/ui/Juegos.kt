@@ -636,16 +636,16 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
                 }
             })
         }
-        // Eliminar's confirmation (Kodyfin's): the console over the game's name, what it frees, Cancelar focused, and
-        // Eliminar también las partidas where it has saves; once its card's menu has gone
+        // Eliminar's confirmation (Kodyfin's): the console over the game's name, what it frees; Cancelar first and focused,
+        // then Eliminar and, where it has saves, Eliminar también las partidas, in red (look.md 8); once its card's menu has gone
         val ask = deleteAsk
         if (ask != null && !menuShown) key(ask) {
             val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-            val choices = listOfNotNull(DialogChoice(stringResource(R.string.games_delete)),
-                DialogChoice(stringResource(R.string.games_delete_with_saves)).takeIf { ask.saves },
-                DialogChoice(stringResource(R.string.games_delete_cancel)))
-            GlassDialog(ask.game.title, choices, focusAt = choices.lastIndex,
-                onPick = { index -> if (index < choices.lastIndex) delete(ask, saves = ask.saves && index == 1) },
+            val choices = listOfNotNull(DialogChoice(stringResource(R.string.games_delete_cancel)),
+                DialogChoice(stringResource(R.string.games_delete), danger = true),
+                DialogChoice(stringResource(R.string.games_delete_with_saves), danger = true).takeIf { ask.saves })
+            GlassDialog(ask.game.title, choices, focusAt = 0,
+                onPick = { index -> if (index >= 1) delete(ask, saves = ask.saves && index == 2) },
                 onClose = {
                     deleteWanted = null
                     deleteAsk = null

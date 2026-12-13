@@ -83,7 +83,8 @@ internal fun TraktDialog(ask: TraktAsk, onClose: (toFirst: Boolean) -> Unit) {
             val disconnected = remember { booleanArrayOf(false) }
             // Cancelar first: Desconectar deletes what Vesper kept of the account
             GlassDialog(stringResource(R.string.trakt_disconnect),
-                listOf(DialogChoice(stringResource(R.string.trakt_cancel)), DialogChoice(stringResource(R.string.trakt_disconnect))),
+                listOf(DialogChoice(stringResource(R.string.trakt_cancel)),
+                    DialogChoice(stringResource(R.string.trakt_disconnect), danger = true)),
                 focusAt = 0,
                 onPick = { index ->
                     if (index == 1) {

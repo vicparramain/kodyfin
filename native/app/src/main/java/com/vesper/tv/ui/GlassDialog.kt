@@ -52,7 +52,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.innerRing
+import com.vesper.tv.ui.look.cinemaGlass
 import com.vesper.tv.ui.look.focusGlass
+import com.vesper.tv.ui.look.rimmed
 import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.Cinema
@@ -70,8 +72,11 @@ private const val CHOICE_H = 70
 private const val CHOICE_GAP = 14
 private const val CHOICES_SHOWN = 7
 
-/** A choice of [GlassDialog]: its words, checked while it is the one in use, and a quiet word at its right. */
-internal class DialogChoice(val label: String, val checked: Boolean = false, val hint: String? = null)
+/**
+ * A choice of [GlassDialog]: its words, checked while it is the one in use, and a quiet word at its right; [danger], what
+ * cannot be undone, in red (GlassMenu's DANGER: Cancelar then comes first and takes the focus, look.md 8).
+ */
+internal class DialogChoice(val label: String, val checked: Boolean = false, val hint: String? = null, val danger: Boolean = false)
 
 /**
  * The glass dialog, Vesper Home's menu (GlassMenu): the page darkened behind it, a dark glass card in the middle of the
@@ -147,7 +152,7 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
             }
             .padding(horizontal = 44.dp, vertical = 36.dp)) {
             eyebrow?.let {
-                Caps(it, 16, Cinema.text.copy(alpha = .62f), Modifier.padding(bottom = 10.dp))
+                Caps(it, 20, Cinema.text.copy(alpha = .62f), Modifier.padding(bottom = 10.dp))
             }
             BasicText(title, style = manrope(29, 700, Cinema.text, line = 38), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (sub != null) {
@@ -180,7 +185,7 @@ internal fun GlassDialog(title: String, choices: List<DialogChoice>, focusAt: In
                 }
             }
             note?.let {
-                BasicText(it, style = manrope(19, 500, Cinema.text.copy(alpha = .62f), line = 27), modifier = Modifier.padding(top = 22.dp))
+                BasicText(it, style = manrope(21, 500, Cinema.text.copy(alpha = .62f), line = 29), modifier = Modifier.padding(top = 22.dp))
             }
         }
     }
@@ -195,7 +200,8 @@ private fun fresh(event: KeyEvent) = event.type == KeyEventType.KeyDown && event
 /**
  * A choice of the dialog (GlassMenu.optionRow): a faint fill inside a hairline, its words a little dimmed; focused, light
  * at the top fading into dark glass inside the bright ring ([focusGlass]), the words full, 2.5 % larger over 160 ms. The
- * one in use is checked in the accent; a quiet word at its right says more ("◀ ▶ en la fila").
+ * one in use is checked in the accent; a quiet word at its right says more ("◀ ▶ en la fila"). A [DialogChoice.danger]
+ * one is red: its words, a red tint and a red hairline at rest, its words red with the focus too.
  */
 @Composable
 internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> Unit) {
@@ -212,10 +218,16 @@ internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> 
             scaleX = 1f + Motion.zoom(.025f) * p
             scaleY = 1f + Motion.zoom(.025f) * p
         }
-        .drawBehind { focusGlass(look, 24.dp.toPx(), lift.value) }
+        .drawBehind {
+            val radius = 24.dp.toPx()
+            if (choice.danger) {
+                rimmed(DANGER_FILL, radius, DANGER_RIM, 1.6.dp.toPx(), 1f - lift.value)
+                cinemaGlass(radius, lift.value)
+            } else focusGlass(look, radius, lift.value)
+        }
         .padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
-        val ink = lerp(Cinema.text.copy(alpha = .86f), Cinema.text, lift.value)
-        BasicText(choice.label, style = manrope(25, 600, ink), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        val ink = if (choice.danger) DANGER else lerp(Cinema.text.copy(alpha = .86f), Cinema.text, lift.value)
+        BasicText(choice.label, style = manrope(25, if (choice.danger) 700 else 600, ink), maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f))
         choice.hint?.let {
             Spacer(Modifier.width(18.dp))
@@ -228,6 +240,11 @@ internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> 
         }
     }
 }
+
+/** GlassMenu's red: a choice that cannot be undone, its tint and its hairline at rest. */
+private val DANGER = Color(0xFFFF7A72)
+private val DANGER_FILL = Color(0x1AFF5A5A)
+private val DANGER_RIM = Color(0x59FF6B6B)
 
 /** Android's DecelerateInterpolator(1.6): the card's growth as it opens. */
 private val Decelerate16 = androidx.compose.animation.core.Easing { 1f - Math.pow((1f - it).toDouble(), 3.2).toFloat() }

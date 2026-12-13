@@ -3,9 +3,7 @@ package com.vesper.tv.ui
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -25,6 +23,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -43,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
@@ -50,6 +50,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -59,10 +62,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.vesper.tv.Out
 import com.vesper.tv.R
 import com.vesper.tv.VesperApp
@@ -70,22 +72,24 @@ import com.vesper.tv.apps.AppCatalog
 import com.vesper.tv.daily.DailyKeeper
 import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.ElsewhereMark
-import com.vesper.tv.live.Reminders
-import com.vesper.tv.live.episodeId
 import com.vesper.tv.jellyfin.elsewhereId
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.MyList
 import com.vesper.tv.jellyfin.PlotText
 import com.vesper.tv.jellyfin.Server
-import com.vesper.tv.jellyfin.SpanishPlots
 import com.vesper.tv.jellyfin.Title
 import com.vesper.tv.jellyfin.sameTitle
+import com.vesper.tv.music.Artist
+import com.vesper.tv.music.Collection
 import com.vesper.tv.music.MusicHub
 import com.vesper.tv.music.MusicItem
 import com.vesper.tv.music.MusicSaved
 import com.vesper.tv.music.MusicSavedKept
 import com.vesper.tv.music.MyMusicKind
+import com.vesper.tv.music.Podcast
+import com.vesper.tv.music.PodcastEpisode
 import com.vesper.tv.music.PodcastStore
+import com.vesper.tv.music.Song
 import com.vesper.tv.music.Station
 import com.vesper.tv.services.CareerKeeper
 import com.vesper.tv.services.Elsewhere
@@ -97,12 +101,22 @@ import com.vesper.tv.services.Service
 import com.vesper.tv.services.Services
 import com.vesper.tv.services.Whereabouts
 import com.vesper.tv.tmdb.Tmdb
-import com.vesper.tv.ui.look.Sheet
-import com.vesper.tv.ui.look.SheetGlass
-import com.vesper.tv.ui.look.Baked
+import com.vesper.tv.ui.look.ArtUnder
+import com.vesper.tv.ui.look.CardBar
+import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.CardShape
-import com.vesper.tv.ui.look.Fonts
+import com.vesper.tv.ui.look.Cinema
+import com.vesper.tv.ui.look.Home
+import com.vesper.tv.ui.look.Icon
+import com.vesper.tv.ui.look.Icons
+import com.vesper.tv.ui.look.GlassPill
+import com.vesper.tv.ui.look.ScreenLayer
+import com.vesper.tv.ui.look.homeShade
+import com.vesper.tv.ui.look.manrope
+import com.vesper.tv.ui.look.rimmed
+import com.vesper.tv.ui.look.shelvesScrim
 import com.vesper.tv.ui.look.LiftCard
+import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.LoadingMark
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
@@ -117,16 +131,20 @@ import kotlinx.coroutines.withContext
 import androidx.compose.runtime.derivedStateOf
 import java.util.UUID
 
-// Mi lista's places, in board pixels (docs/redesign: MiLista), its posters at Inicio's size (CardShape: the board's 200x300
-// were «pequeñas de ver», the user, 9 December 2026)
-/** The first row's title, under the hero; the focused row's title settles here. */
-private const val LIST_TOP = 392
-/** From a row's title to its posters, room for a focused one's lift (Inicio's poster rows). */
+// Mi lista's places, in board pixels: Inicio's page over the open shelves (Vesper Home's), its posters at Inicio's size
+// (CardShape: the board's 200x300 were «pequeñas de ver», the user, 9 December 2026)
+/** The first row's heading, under the spotlight, where Inicio's open shelves start; the focused row's heading settles here. */
+private const val LIST_TOP = Home.SHELVES_TOP
+/** Where the spotlight's words end, over the first row, as Inicio's compact spotlight; the rows going up go under it. */
+private const val SPOT_BOTTOM = Home.HERO_COMPACT_TOP + Home.HERO_COMPACT_H
+/** From a row's heading to its posters, room for a focused one's zoom and ring (Inicio's poster rows). */
 private val LIST_TITLE_TO_CARDS = CardShape.POSTER.titleToCards
-/** From a row's title to the next one's: its posters and Inicio's room under a row. */
+/** From a row's heading to the next one's: its posters and Inicio's room under a row. */
 private val LIST_ROW = LIST_TITLE_TO_CARDS + CardShape.POSTER.h + 42
 /** The gap between a row's posters. */
 private val LIST_GAP = CardShape.POSTER.gap
+/** A row of music: Música's cards, each name at 22 and its line at 20 under it (Música's own are at 19). */
+private const val LIST_MUSIC_ROW = MUSIC_TITLE_TO_CARDS + MUSIC_CARD + 14 + 30 + 28 + 40
 
 /** Mi lista as last heard: drawn at once as the place opens again, while it asks once more. */
 private object MyListCache {
@@ -163,7 +181,7 @@ private class MusicListRow(kind: MyMusicKind, val items: List<MusicItem>) : List
         MyMusicKind.ARTISTS -> R.string.music_artists
         MyMusicKind.PODCASTS -> R.string.podcast_row
     }
-    override val height get() = MUSIC_ROW_H
+    override val height get() = LIST_MUSIC_ROW
 }
 
 /**
@@ -311,8 +329,6 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
     // A title or a card of music
     var focusedCard by remember { mutableStateOf<Any?>(null) }
     var restedCard by remember { mutableStateOf<Any?>(null) }
-    var atEdge by remember { mutableStateOf(true) }
-    var railOpen by remember { mutableStateOf(false) }
     var holding by remember { mutableStateOf(false) }
     var onRoot by remember { mutableStateOf(false) }
 
@@ -343,11 +359,15 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
     val coming by produceState(emptyMap<UUID, Coming>()) {
         value = withContext(Dispatchers.IO) { DailyKeeper.upcoming(context)?.series?.toMap().orEmpty() }
     }
-    // The rows move only here: the focused one's title to the first row's place
-    val scroll = remember { Animatable(0f) }
-    val scrollTo = tops.getOrElse(focusedRow) { 0 }
-    LaunchedEffect(scrollTo) {
-        scroll.animateTo(scrollTo.toFloat(), tween(280, easing = FastOutSlowInEasing))
+    // The rows move only here: the focused one's heading to the first row's place, in one decelerating glide ([Landing]);
+    // with Menos animaciones at once, the rows coming up in a short fade. They are drawn from the focused row's place, so a
+    // row that leaves above it never moves it
+    val landing = rememberLanding()
+    /** The focus goes to the row at [index]: it glides from where it is now to the first row's place. */
+    fun land(index: Int) {
+        val from = focusedIndex()
+        if (index == from) return
+        landing.land(tops.getOrElse(index) { 0 } - (tops.getOrElse(from) { 0 } - landing.shift))
     }
     val pivotSpec = remember(density) { PivotSpec(with(density) { GUTTER.dp.toPx() }) }
     /** OK on a title from elsewhere opens its service's app (Kodyfin's elsewhere); a card's menu does the same. */
@@ -375,14 +395,10 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         .drawWithContent { if (!covered) drawContent() }
         .background(look.ground)
         .onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown || railOpen) return@onPreviewKeyEvent false
-            when {
-                event.key == Key.Back -> {
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (event.key) {
+                Key.Back -> {
                     onBack()
-                    true
-                }
-                event.key == Key.DirectionLeft && (atEdge || rows.isEmpty()) -> {
-                    railOpen = true
                     true
                 }
                 else -> false
@@ -395,47 +411,68 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
         .focusRequester(root)
         .focusable()
     ) {
-        // Vesper Home's page: the focused title's artwork full screen, or a card of music's own light (Música's), each
-        // fading over the other, dimmed under one sheet of glass that holds the whole page
+        // Inicio's page (Vesper Home's, its shelves open): the focused title's artwork full screen, or a card of music's own
+        // light (Música's), each fading over the other, under Vesper Home's fade in the theme's ground and the shelves'
+        // darker scrim; the spotlight tells the focused card over the rows
+        // With nothing to tell (an empty list, Jellyfin's first answer), what lay under it, dimmed as under Buscar; it fades
+        // away as the first card's picture comes
+        val bare by animateFloatAsState(if (subject == null) 1f else 0f, tween(300), label = "under")
+        if (bare > 0f) {
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                alpha = bare
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }) { ArtUnder(SHEET_DIM) }
+        }
         HeroBackdrop(title?.backdrop, standIn = title?.art)
         Ambient(music?.cover, Modifier.fillMaxSize(), outside = music?.outside == true)
-        Spacer(Modifier.fillMaxSize().background(Color.Black.copy(alpha = SHEET_DIM)))
-        SheetGlass()
-        ListHero(title, coming)
-        MusicHero(music, inRows = true)
+        val shade by produceState<ImageBitmap?>(null, look) { value = withContext(Dispatchers.Default) { homeShade(look) } }
+        shade?.let { ScreenLayer(it) }
+        ScreenLayer(remember { shelvesScrim() })
+        val now = remember(subject) { System.currentTimeMillis() / 1000 }
+        val spot = when {
+            title != null -> listSpot(title, coming, now)
+            music != null -> musicSpot(music)
+            else -> null
+        }
+        Box(Modifier.fillMaxWidth().height(SPOT_BOTTOM.dp)) {
+            Spotlight(spot, compact = true, modifier = Modifier.align(Alignment.BottomStart))
+        }
 
         when {
             // Jellyfin's word only where nothing else shows: the music kept on the device shows without it
             rows.isNotEmpty() -> Unit
-            load is ListLoad.NotConfigured -> Message(stringResource(R.string.not_configured))
-            load is ListLoad.Failed -> Message(stringResource(R.string.load_failed, load.why))
-            load is ListLoad.Ready -> Column(Modifier.offset(GUTTER.dp, 140.dp)) {
-                BasicText(stringResource(R.string.mylist_empty), style = styles.title, maxLines = 1)
-                Spacer(Modifier.height(18.dp))
-                BasicText(stringResource(R.string.mylist_empty_note), style = styles.body, modifier = Modifier.width(760.dp))
-            }
+            load is ListLoad.NotConfigured -> ListSentence(stringResource(R.string.not_configured), null)
+            load is ListLoad.Failed -> ListSentence(stringResource(R.string.load_failed, load.why), null)
+            load is ListLoad.Ready -> ListSentence(stringResource(R.string.mylist_empty), stringResource(R.string.mylist_empty_note))
         }
         // Jellyfin's first answer (a list heard before shows at once): the loading mark in the page's middle, under the rows
         LoadingMark(waiting, Modifier.offset(GUTTER.dp, 0.dp).size(ROW_SPAN.dp, 1080.dp))
 
-        // Cut to the sheet: the rows rising go under its edges
-        Box(Modifier.fillMaxSize().clip(Sheet.shape)) {
+        // The rows, under the spotlight's foot: one going up goes under it, fading away (Vesper Home's shelves)
         Box(Modifier
             .fillMaxWidth()
-            .offset(y = LIST_TOP.dp)
-            .graphicsLayer { translationY = -scroll.value.dp.toPx() }) {
+            .offset(y = SPOT_BOTTOM.dp)
+            .height((1080 - SPOT_BOTTOM).dp)
+            .clipToBounds()) {
+        Box(Modifier
+            .fillMaxWidth()
+            .offset(y = (LIST_TOP - SPOT_BOTTOM).dp)
+            .graphicsLayer {
+                translationY = -(tops.getOrElse(focusedRow) { 0 } - landing.shift).dp.toPx()
+                alpha = landing.fade.value
+            }) {
             rows.forEachIndexed { index, row ->
                 key(row.key) {
                     val focus = rowFocus.getOrPut(row.key) { RowFocus() }
                     Box(Modifier.offset(y = tops[index].dp)) {
                         Faded(shown = focusedRow <= index) {
                             when (row) {
-                                is TitleRow -> ListRowView(row, pivotSpec, focus,
+                                is TitleRow -> ListRowView(row, pivotSpec, focus, focusedRow == index,
                                     onFocused = { card, title ->
+                                        land(index)
                                         focusedKey = row.key
                                         focusedAt = index
                                         focusedCard = title
-                                        atEdge = card == 0
                                     },
                                     onClick = { title ->
                                         if (title.elsewhere?.let { Services.of(it.service) } == null) onOpen(title) else openOutside(title)
@@ -444,12 +481,12 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
                                     onLongClick = { title ->
                                         menus.title(context, title, MenuAt.MY_LIST, actions, focusBack = { focusBack() })
                                     })
-                                is MusicListRow -> ListMusicRowView(row, pivotSpec, focus,
+                                is MusicListRow -> ListMusicRowView(row, pivotSpec, focus, focusedRow == index,
                                     onFocused = { card, item ->
+                                        land(index)
                                         focusedKey = row.key
                                         focusedAt = index
                                         focusedCard = item
-                                        atEdge = card == 0
                                     },
                                     onClick = ::openMusic,
                                     // OK held: Abrir or Escuchar, and Quitar de Mi lista (the focus to the card now in its place)
@@ -463,83 +500,86 @@ internal fun MiListaContent(load: ListLoad, onOpen: (Title) -> Unit, onPlace: (P
             }
         }
         }
-
-        Rail(Place.MY_LIST, railOpen,
-            onPick = { picked ->
-                railOpen = false
-                if (picked != Place.MY_LIST && onPlace(picked)) return@Rail
-                focusBack()
-            },
-            onLeave = {
-                railOpen = false
-                focusBack()
-            })
     }
 }
 
 /**
- * What the hero says of the focused title (docs/redesign: MiLista): that it is in the list, its logo
- * (else its name), a line of facts and its plot, each change fading over the last; a series the household follows,
- * when its next episode comes ([coming], by the series' ids) in the plot's first line.
+ * What the spotlight says of a title of Mi lista, as Inicio's tells a focused card ([cardSpot]): what comes of a series
+ * the household follows ([coming], by the series' ids: its next episode, and Avísame's bell where it is set), the service
+ * a title from elsewhere is on, what is new in a series, else that it is in the list; its logo or name, its facts.
  */
 @Composable
-private fun ListHero(subject: Title?, coming: Map<UUID, Coming> = emptyMap()) {
-    val styles = LocalStyles.current
-    FadeSwap(subject) { title ->
-        val mark = title.elsewhere
-        val next = coming[title.id]?.takeIf { mark == null && title.kind == Kind.SERIES }
-        Box(Modifier.fillMaxWidth().height(LIST_TOP.dp)) {
-            if (mark == null) {
-                BasicText(stringResource(R.string.mylist_in_list).uppercase(), style = styles.eyebrow, maxLines = 1,
-                    modifier = Modifier.offset(GUTTER.dp, 96.dp))
-            } else {
-                // Where it is, its service's logo first (Kodyfin's hero of a title from elsewhere)
-                Row(Modifier.offset(GUTTER.dp, 90.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ServiceMark(mark.logo, mark.serviceName)
-                    Spacer(Modifier.width(14.dp))
-                    BasicText(stringResource(R.string.on_service, mark.serviceName).uppercase(), style = styles.eyebrow, maxLines = 1)
-                }
-            }
-            Box(Modifier.offset(GUTTER.dp, 128.dp)) { HeroLogo(title, 520, 96) }
-            Box(Modifier.offset(GUTTER.dp, 244.dp)) { HeroFacts(title) }
-            next?.let {
-                ComingLine(it, Reminders.has(episodeId(title.id.toString(), it.season, it.episode)),
-                    Modifier.offset(GUTTER.dp, 288.dp), numbers = true)
-            }
-            // TMDb's Spanish plot where Jellyfin's reads as English (Inicio's hero too)
-            (SpanishPlots.of(title.id) ?: title.overview)?.let {
-                BasicText(it, style = styles.body, maxLines = if (mark == null && next == null) 2 else 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.offset(GUTTER.dp, if (next != null) 324.dp else 286.dp).width(760.dp))
-            }
-            if (mark != null) {
-                BasicText(stringResource(R.string.elsewhere_ok, mark.serviceName), style = styles.caption, maxLines = 1,
-                    modifier = Modifier.offset(GUTTER.dp, 332.dp))
+private fun listSpot(title: Title, coming: Map<UUID, Coming>, now: Long): SpotText {
+    val next = coming[title.id]?.takeIf { title.elsewhere == null && title.kind == Kind.SERIES && title.coming == null }
+    val told = cardSpot(if (next != null) title.copy(coming = next) else title, rank = null, live = null, now = now)
+    val eyebrow = told.eyebrow ?: stringResource(R.string.mylist_in_list)
+    return SpotText(told.key, told.name, logo = told.logo, eyebrow = eyebrow, line = told.line, rating = told.rating,
+        note = told.note, progress = told.progress, remaining = told.remaining, service = told.service)
+}
+
+/** What the spotlight says of a card of music (Música's hero, in Inicio's words): its kind, its name, its line, what OK does. */
+@Composable
+private fun musicSpot(item: MusicItem): SpotText {
+    val kind = when (item) {
+        is Song -> stringResource(R.string.music_song)
+        is Collection -> kindWord(item.kind)
+        is Artist -> stringResource(R.string.music_artist)
+        is Station -> stringResource(R.string.radio_station)
+        is Podcast -> stringResource(R.string.podcast_kind)
+        is PodcastEpisode -> stringResource(R.string.podcast_episode)
+    }
+    val ok = stringResource(when (item) {
+        is Song -> R.string.music_hint_song
+        is Station -> R.string.radio_hint
+        is PodcastEpisode -> R.string.podcast_hint_episode
+        else -> R.string.music_hint_open
+    })
+    return SpotText(item.key, item.title, eyebrow = kind, line = item.shownLine(), note = ok)
+}
+
+/**
+ * Where Mi lista has nothing to show (empty, or Jellyfin not set up or silent): a sentence on glass where the rows come,
+ * look.md's intended state, [note] under it.
+ */
+@Composable
+private fun ListSentence(text: String, note: String?) {
+    Row(Modifier
+        .offset(GUTTER.dp, LIST_TOP.dp)
+        .widthIn(max = 1100.dp)
+        .drawBehind { rimmed(Color(0x14FFFFFF), 32.dp.toPx(), Color(0x24FFFFFF), 1.6.dp.toPx()) }
+        .padding(horizontal = 40.dp, vertical = 34.dp), verticalAlignment = Alignment.Top) {
+        Icon(Icons.heart, Cinema.text.copy(alpha = .8f), 32.dp, Modifier.padding(top = 2.dp))
+        Spacer(Modifier.width(24.dp))
+        Column {
+            BasicText(text, style = manrope(30, 700, Cinema.text, line = 38))
+            note?.let {
+                Spacer(Modifier.height(12.dp))
+                BasicText(it, style = manrope(24, 500, Cinema.text.copy(alpha = .78f), line = 34))
             }
         }
     }
 }
 
-/** A row's name and how many it holds (docs/redesign: MiLista's .rt). */
+/**
+ * A row's heading, Inicio's: its name in tracked capitals at 24, and after it how many it holds, or, while it has the focus,
+ * which of them is focused ("3 de 7").
+ */
 @Composable
-private fun ListRowTitle(label: String, count: Int) {
-    val look = LocalLook.current
-    val styles = LocalStyles.current
-    Row(Modifier.padding(start = GUTTER.dp)) {
-        BasicText(label, style = styles.rowTitle, maxLines = 1, modifier = Modifier.alignByBaseline())
-        Spacer(Modifier.width(14.dp))
-        BasicText(count.toString(), maxLines = 1, modifier = Modifier.alignByBaseline(),
-            style = styles.rowTitle.copy(fontSize = styles.rowTitle.fontSize * 20f / 30f, fontWeight = FontWeight(500),
-                color = look.quiet, letterSpacing = 0.sp))
+private fun ListRowTitle(label: String, count: Int, at: Int?) {
+    Row(Modifier.padding(start = GUTTER.dp).height(Home.HEADING_H.dp), verticalAlignment = Alignment.CenterVertically) {
+        Caps(label, 24, Cinema.text.copy(alpha = .92f), Modifier.alignByBaseline(), tracking = .1f)
+        BasicText(if (at != null) stringResource(R.string.shelf_position, at + 1, count) else count.toString(),
+            Modifier.alignByBaseline().padding(start = 20.dp), style = manrope(24, 500, Cinema.text.copy(alpha = .8f)), maxLines = 1)
     }
 }
 
 /** A row of Mi lista: its name and how many, then its posters (docs/redesign: MiLista's .rt; the posters Inicio's 240x360). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ListRowView(row: TitleRow, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: (Int, Title) -> Unit,
+private fun ListRowView(row: TitleRow, pivot: BringIntoViewSpec, focus: RowFocus, focused: Boolean, onFocused: (Int, Title) -> Unit,
                         onClick: (Title) -> Unit, onLongClick: (Title) -> Unit) {
     Box(Modifier.fillMaxWidth().height(LIST_ROW.dp)) {
-        ListRowTitle(stringResource(row.label), row.titles.size)
+        ListRowTitle(stringResource(row.label), row.titles.size, focus.current.takeIf { focused })
         val rowState = rememberLazyListState()
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = rowState,
@@ -563,10 +603,10 @@ private fun ListRowView(row: TitleRow, pivot: BringIntoViewSpec, focus: RowFocus
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ListMusicRowView(row: MusicListRow, pivot: BringIntoViewSpec, focus: RowFocus, onFocused: (Int, MusicItem) -> Unit,
-                             onClick: (MusicItem) -> Unit, onLongClick: (MusicItem) -> Unit) {
-    Box(Modifier.fillMaxWidth().height(MUSIC_ROW_H.dp)) {
-        ListRowTitle(stringResource(row.label), row.items.size)
+private fun ListMusicRowView(row: MusicListRow, pivot: BringIntoViewSpec, focus: RowFocus, focused: Boolean,
+                             onFocused: (Int, MusicItem) -> Unit, onClick: (MusicItem) -> Unit, onLongClick: (MusicItem) -> Unit) {
+    Box(Modifier.fillMaxWidth().height(LIST_MUSIC_ROW.dp)) {
+        ListRowTitle(stringResource(row.label), row.items.size, focus.current.takeIf { focused })
         val rowState = rememberLazyListState()
         CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
             LazyRow(state = rowState,
@@ -576,7 +616,8 @@ private fun ListMusicRowView(row: MusicListRow, pivot: BringIntoViewSpec, focus:
                 horizontalArrangement = Arrangement.spacedBy(MUSIC_GAP.dp),
             ) {
                 itemsIndexed(row.items, key = { _, item -> item.key }) { index, item ->
-                    MusicCard(item, focus.card(index, row.items.size), Modifier.liftedItem().leavingFade(rowState, index, MUSIC_GAP.dp),
+                    ListMusicCard(item, focus.card(index, row.items.size),
+                        Modifier.liftedItem().leavingFade(rowState, index, MUSIC_GAP.dp),
                         onFocused = { onFocused(index, item) }, onClick = { onClick(item) }, onLongClick = { onLongClick(item) })
                 }
             }
@@ -585,8 +626,8 @@ private fun ListMusicRowView(row: MusicListRow, pivot: BringIntoViewSpec, focus:
 }
 
 /**
- * A poster of Mi lista: a service's logo on a title from elsewhere, the tick of a title watched at its top right (as
- * Buscar's and Persona's posters), and the bar of a film begun, drawn by one node.
+ * A poster of Mi lista, Inicio's: in its corner a service's logo on a title from elsewhere, else the tick of a title
+ * watched; the bar of a film begun. What is new in a series is the spotlight's to say.
  */
 @Composable
 private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit, onLongClick: () -> Unit) {
@@ -600,7 +641,7 @@ private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, 
         overlay = {
             val elsewhere = title.elsewhere
             Spacer(Modifier.matchParentSize().drawBehind {
-                if (seen) seenMark(Offset(size.width - 44.dp.toPx(), 12.dp.toPx()))
+                if (seen && elsewhere == null) seenMark(Offset(10.dp.toPx(), 10.dp.toPx()), 28.dp)
                 if (progress != null) {
                     val bar = 6.dp.toPx()
                     drawRect(Look.Dark.track, topLeft = Offset(0f, size.height - bar), size = Size(size.width, bar))
@@ -609,9 +650,49 @@ private fun ListPoster(title: Title, modifier: Modifier, onFocused: () -> Unit, 
                 }
             })
             // A title from elsewhere carries its service's logo at its top left
-            elsewhere?.let { ServiceMark(it.logo, it.serviceName, Modifier.padding(start = 12.dp, top = 12.dp)) }
-            Freshness.series[title.id]?.let {
-                FreshChip(it, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 56.dp))
+            elsewhere?.let { ServiceMark(it.logo, it.serviceName, Modifier.padding(start = 10.dp, top = 10.dp)) }
+        })
+}
+
+/**
+ * A card of Mi lista's music, Música's (MusicCard: a station's logo whole, an artist round, a podcast's artwork, an episode
+ * begun with its bar, the mark of what plays), its name at 22 and its line at 20 under it, as the sofa reads them (look.md:
+ * nothing under 20; Música's own captions are at 19).
+ */
+@Composable
+private fun ListMusicCard(item: MusicItem, focus: Modifier, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit,
+                          onLongClick: () -> Unit) {
+    val look = LocalLook.current
+    val shape = when (item) {
+        is Artist -> CardShape.MUSIC_ARTIST
+        is PodcastEpisode -> CardShape.MUSIC_EPISODE
+        else -> CardShape.MUSIC
+    }
+    val playing = (item is Song && MusicHub.current?.id == item.id) || (item is Station && MusicHub.station?.id == item.id) ||
+        (item is Podcast && MusicHub.episode?.podcast?.id == item.id) || (item is PodcastEpisode && item.plays())
+    var focused by remember { mutableStateOf(false) }
+    val lit by cinemaFocus(focused)
+    Column(modifier.width(shape.w.dp).onFocusChanged { focused = it.hasFocus }) {
+        LiftCard(shape, onClick = onClick, modifier = focus, onFocused = onFocused, onLongClick = onLongClick, art = {
+            when (item) {
+                is Station -> MusicCover(item.cover, 260, it, fit = true, fallback = MusicIcons.radio)
+                is Podcast -> MusicCover(item.cover, 260, it, fallback = Icons.mic, outside = item.outside)
+                is PodcastEpisode -> EpisodePicture(item.cover, EPISODE_PICTURE, it)
+                // An artist with no photo (one opened from a song's name) shows a person, not a note
+                else -> MusicCover(item.cover, 260, it, fallback = if (item is Artist) Icons.user else MusicIcons.note)
+            }
+        }, overlay = {
+            if (item is PodcastEpisode) item.progress()?.let { CardBar(it) }
+            if (playing) {
+                GlassPill(Modifier.align(Alignment.BottomStart).padding(12.dp), height = 36) {
+                    Icon(MusicIcons.playing, look.accentOnArt, size = 20.dp)
+                }
             }
         })
+        Spacer(Modifier.height(14.dp))
+        BasicText(item.title, style = manrope(22, 600, lerp(look.body, Cinema.text, lit), line = 30), maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.zIndex(2f))
+        BasicText(item.shownLine(), style = manrope(20, 500, look.meta, line = 28), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.zIndex(2f))
+    }
 }

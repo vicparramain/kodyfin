@@ -152,7 +152,14 @@ internal object Screens {
         Screen("milista-musica", Place.MY_LIST, "Mi lista's music after Películas and Series: Emisoras, Álbumes, Listas, Artistas, Pódcasts") {
             MyListShot(ListLoad.Ready(Fakes.myList), music = true)
         },
+        Screen("milista-vacia", Place.MY_LIST, "Mi lista with nothing in it: its sentence on glass over what lay under it") {
+            UnderArt()
+            MyListShot(ListLoad.Ready(com.vesper.tv.jellyfin.MyList(emptyList(), emptyList())))
+        },
         Screen("buscar", Place.SEARCH, "Buscar before typing: this week's Top 10 where the results come") { Buscar("") },
+        Screen("buscar-vacio", Place.SEARCH, "Buscar before typing on a fresh install, no Top 10 yet: its sentence on glass") {
+            Buscar("", withTop = false)
+        },
         Screen("buscar-faro", Place.SEARCH, "Buscar with results for \"faro\"") { Buscar("faro") },
         Screen("buscar-todo", Place.SEARCH, "Buscar with every kind of result: Para lo que pides, films, series and people") {
             BuscarAll()
@@ -664,14 +671,14 @@ private fun traktStandIn(context: android.content.Context, case: TraktCase) {
     trakt.standInSignIn(com.vesper.tv.trakt.TraktSignIn.Code("7F3K9QX2", "trakt.tv/activate", 0L, 600_000L))
 }
 
-/** Buscar with [start] typed: its results come at once for "faro", none for anything else. */
+/** Buscar with [start] typed: its results come at once for "faro", none for anything else; [withTop], Inicio's Top 10. */
 @Composable
-private fun Buscar(start: String) {
+private fun Buscar(start: String, withTop: Boolean = true) {
     val context = LocalContext.current
     var query by remember { mutableStateOf(start) }
     val faro = query.trim().equals("faro", ignoreCase = true)
     // With nothing typed, Inicio's Top 10 de la semana (SearchTop)
-    val top = remember { SearchTop.of(Fakes.inicio(context).rows.first { it.key == "top10" }.titles) }
+    val top = remember { if (withTop) SearchTop.of(Fakes.inicio(context).rows.first { it.key == "top10" }.titles) else null }
     UnderArt()
     BuscarContent(query, onQuery = { query = it }, results = if (faro) Fakes.search() else null,
         outside = if (faro) Fakes.outside() else null, onOpen = {}, onPerson = {}, onPlace = { false }, onBack = {},
