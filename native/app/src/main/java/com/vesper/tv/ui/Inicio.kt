@@ -6,9 +6,7 @@ import android.os.SystemClock
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -235,7 +233,6 @@ import com.vesper.tv.live.Schedule
 import java.time.LocalDateTime
 import java.time.Instant
 import java.time.ZoneId
-import androidx.compose.animation.core.Easing
 import androidx.compose.runtime.DisposableEffect
 import com.vesper.tv.player.Sleep
 import com.vesper.tv.ui.look.Cinema
@@ -246,7 +243,9 @@ import com.vesper.tv.ui.look.Home
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.ScreenLayer
 import com.vesper.tv.ui.look.SleepChip
-import com.vesper.tv.ui.look.SpotButton
+import com.vesper.tv.ui.look.ActionPill
+import com.vesper.tv.ui.look.EmptyState
+import com.vesper.tv.ui.look.appear
 import com.vesper.tv.ui.look.SpotDots
 import com.vesper.tv.ui.look.eveningTone
 import com.vesper.tv.ui.look.homeShade
@@ -485,7 +484,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
         com.vesper.tv.ui.look.LoadingMark(load == Load.Loading && !firstCover, Modifier.fillMaxSize())
         when (val state = load) {
             Load.Loading -> Unit
-            Load.NotConfigured -> Message(stringResource(R.string.not_configured))
+            Load.NotConfigured -> InicioWithoutJellyfin(focusStart, onPlace)
             is Load.Ready -> InicioContent(state.data, state.apps, focusStart, onPlay, onOpen, onPlace, onReady,
                 onGrid, onWatch, home = home, onAsk = onAsk.takeIf { askOn && !state.alone }, appsOnly = state.alone,
                 onAllApps = onAllApps,
@@ -500,10 +499,25 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
     }
 }
 
+/**
+ * Inicio before Vesper has a Jellyfin (the first-run wizard left before its end): the top bar as on every screen (the
+ * clock's capsule, the round buttons, the focus on Ajustes) and the sentence on glass where Inicio's rows start, saying
+ * in the household's words where Jellyfin is added (Ajustes › Configuración). Until 13 December 2026 it was a command for
+ * the computer on a bare line in the middle of the screen, with nothing to press.
+ */
 @Composable
-fun Message(text: String) {
-    Box(Modifier.fillMaxSize().padding(GUTTER.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = LocalStyles.current.body)
+internal fun InicioWithoutJellyfin(focusStart: FocusRequester, onPlace: (Place) -> Boolean) {
+    val buttons = remember(focusStart) { listOf(FocusRequester(), FocusRequester(), focusStart) }
+    Box(Modifier.fillMaxSize()) {
+        Clock(Modifier.padding(start = Cinema.EDGE.dp, top = Home.BAR_TOP.dp))
+        EmptyState(stringResource(R.string.inicio_no_jellyfin), Modifier.padding(start = Cinema.EDGE.dp, top = Home.SHELVES_TOP.dp),
+            line = stringResource(R.string.inicio_no_jellyfin_line))
+        TopButtons(Modifier.align(Alignment.TopEnd).padding(top = Home.BAR_TOP.dp, end = Cinema.EDGE.dp), buttons, canFocus = true,
+            onPlace = { onPlace(it) }, onFocused = {}, onLeft = { true }, onDown = { true })
+    }
+    LaunchedEffect(Unit) {
+        awaitFrame()
+        runCatching { focusStart.requestFocus() }
     }
 }
 
@@ -571,7 +585,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
     /** The rows as filled, in the hour's order, and as the cards' menus left them: taken off, marked watched, put aside ([shownRows]). */
     val putAside = PutAside.version
     val takenOff = ContinueHidden.version
-    val rows by remember(data, putAside, takenOff, moment, listening, byHour, pinned, tonight) {
+    val filledRows by remember(data, putAside, takenOff, moment, listening, byHour, pinned, tonight) {
         derivedStateOf {
             val filled = data.rows.map { row -> filledRow(row, shelves, liveNow, shelfItems, TvRows.services, TvRows.youtube) }
                 .map { row -> if (tonight == null || row.key != AiRows.CHOSEN_KEY) row else row.copy(titles = row.titles.filter { it.id != tonight.id }) }
@@ -582,8 +596,23 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
             shownRows(context, ordered)
         }
     }
-    /** The rows now, for the effects that outlive a composition (the focus's, the fills'). */
+    /**
+     * The rows filled late whose place showed under the open shelves as they came (a library's, Ahora en directo, Seguir
+     * escuchando): held back, still waiting, until the focus next moves from row to row, the shelves close or a page covers
+     * Inicio; they then fade in where they stand (look.md, rule 9: what comes late never moves what is on screen). Until 13
+     * December 2026 they popped in under the focused row and pushed the rows under it down.
+     */
+    val held = remember { mutableStateMapOf<String, Unit>() }
+    /** The rows as they show: [filledRows], those [held] back still waiting (same places, so their indices are the same). */
+    val rows by remember(data, putAside, takenOff, moment, listening, byHour, pinned, tonight) {
+        derivedStateOf {
+            if (held.isEmpty()) filledRows
+            else filledRows.map { row -> if (!row.pending && row.key in held) row.copy(pending = true) else row }
+        }
+    }
+    /** The rows now, for the effects that outlive a composition (the focus's, the fills'), and as filled, held ones too. */
     val rowsNow by rememberUpdatedState(rows)
+    val filledNow by rememberUpdatedState(filledRows)
     // What is on is read at this time, again every half minute (the shots hold it still)
     val liveTime = liveClock ?: rememberLiveNow()
     /** The app Mover carries along the dock, and the dock as it was, for Back. */
@@ -624,6 +653,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
     var shelfItem by remember { mutableIntStateOf(firstRowItem) }
     /** Under a page or the player, the item the focus goes back to as Inicio shows again; -1 while it shows. */
     var comingBack by remember { mutableIntStateOf(-1) }
+    /** One more each time the shelves have closed: every row back at its first card (HomeReset), as Home's press does. */
+    var rowsBack by remember { mutableIntStateOf(0) }
     val covered = LocalCovered.current
     /** Vesper Home's evening: from half an hour after sunset to sunrise, read again every minute ([Evening]). */
     val evening by produceState(remember { eveningNow(context, momentAt) }, momentAt) {
@@ -634,9 +665,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
         }
     }
 
-    /** The focus on Más info, where there is a pick to open; else on the dock. */
+    /** The focus on Más info, where there is a pick to open; else on the dock's start (a key into a row: RowFocus). */
     fun toSpot(): Boolean =
-        if (!appsOnly && picks.isNotEmpty()) runCatching { heroButton.requestFocus() }.getOrDefault(false) else appsFocus.restore()
+        if (!appsOnly && picks.isNotEmpty()) runCatching { heroButton.requestFocus() }.getOrDefault(false) else appsFocus.home()
 
     /** Up to the clock's capsule: ¿Qué vemos?, else the music's mark, else the time; else Buscar. */
     fun toCapsule(): Boolean {
@@ -659,18 +690,20 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
         else -> rows.getOrNull(item - firstRowItem)?.let { rowFocus[it.key]?.restore() } == true
     }
 
-    /** Down from the dock: the shelves open, the focus on the first row where it was left (HomeActivity.setShelvesOpen). */
+    /**
+     * Down from the dock: the shelves open, the focus on the first row's first title (HomeActivity.setShelvesOpen; the
+     * rows' rule, RowFocus: a key into a row lands on its first title).
+     */
     fun openShelves(): Boolean {
         val first = rows.indexOfFirst { !it.pending }
         if (first < 0) return false
         val row = rows[first]
-        // The spotlight tells the card the focus lands on from the move's first frame, never the card of the last visit
-        // for the frame before the focus comes (its words and its backdrop began to change twice)
-        val at = (rowFocus[row.key]?.current ?: 0).coerceIn(0, maxOf(row.titles.size - 1, 0))
-        row.titles.getOrNull(at)?.let { title ->
+        // The spotlight tells the card the focus lands on from the move's first frame (its words and its backdrop began to
+        // change twice, the frame before the focus came telling another)
+        row.titles.firstOrNull()?.let { title ->
             focusedTitle = title
-            focusedIndex = at
-            focusedRank = if (row.ranked && title.elsewhere == null) at + 1 else null
+            focusedIndex = 0
+            focusedRank = if (row.ranked && title.elsewhere == null) 1 else null
         }
         focusedItem = firstRowItem + first
         shelfItem = focusedItem
@@ -678,22 +711,30 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
             listState.scrollToItem(0)
             // The cards take the focus once the shelves are open: a frame later
             awaitFrame()
-            if (rowFocus.getOrPut(row.key) { RowFocus() }.restore() != true) {
+            if (!rowFocus.getOrPut(row.key) { RowFocus() }.home()) {
                 awaitFrame()
-                rowFocus[row.key]?.restore()
+                rowFocus[row.key]?.home()
             }
         }
         return true
     }
 
-    /** Up from the first shelf, or Back: the shelves close and the dock comes back, its focus where it was left. */
+    /**
+     * Up from the first shelf, or Back: the shelves close and the dock comes back, the focus on its start (its first app);
+     * once the shelves have gone every row is back at its first title, as a key leaving a row sends it there (RowFocus).
+     */
     fun closeShelves() {
         focusedItem = 1
         scope.launch {
             awaitFrame()
-            if (!appsFocus.restore()) {
+            if (!appsFocus.home()) {
                 awaitFrame()
-                appsFocus.restore()
+                appsFocus.home()
+            }
+            delay(Motion.PAGE_OUT_MS.toLong())
+            if (focusedItem < firstRowItem) {
+                rowFocus.values.forEach { it.moved(0) }
+                rowsBack++
             }
         }
     }
@@ -706,6 +747,48 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
                 shelfItem = last
             }
         }
+    }
+
+    /**
+     * Before a late row's titles are written ([key]'s, still waiting): where its place shows under the open shelves it is
+     * held back ([held]); out of sight (the shelves closed, Inicio covered, its place under the screen's foot) it comes at
+     * once, moving nothing on screen.
+     */
+    fun holdIfShown(key: String) {
+        if (comingBack >= 0 || focusedItem < firstRowItem) return
+        if (rowsNow.firstOrNull { it.key == key }?.pending != true) return
+        val info = listState.layoutInfo
+        val place = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return
+        if (place.offset < info.viewportEndOffset) held[key] = Unit
+    }
+
+    // The rows held back come as the focus moves from row to row (the shelves closing too), or as a page covers Inicio
+    LaunchedEffect(Unit) {
+        snapshotFlow { focusedItem to (comingBack >= 0) }.collect { held.clear() }
+    }
+
+    /**
+     * Down from the row at [rowIndex] onto one held back under it: it comes, and the focus goes to its first title once it
+     * is there (until then it has no card to take the focus, which went on past it).
+     */
+    fun toHeldBelow(rowIndex: Int): Boolean {
+        val all = filledNow
+        val next = (rowIndex + 1 until all.size).firstOrNull { !all[it].pending } ?: return false
+        val key = all[next].key
+        if (key !in held) return false
+        held.clear()
+        // Unless a press meanwhile took the focus on (a held key)
+        val from = firstRowItem + rowIndex
+        scope.launch {
+            awaitFrame()
+            awaitFrame()
+            if (focusedItem != from) return@launch
+            if (!rowFocus.getOrPut(key) { RowFocus() }.home()) {
+                awaitFrame()
+                if (focusedItem == from) rowFocus[key]?.home()
+            }
+        }
+        return true
     }
 
     // The spotlight tells the first card at once as the shelves open, then a card only once the focus rests on it: until 8
@@ -783,7 +866,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
             val provider = InicioShelves.of(row) ?: continue
             val version = shelfVersions.getValue(row)
             try {
-                shelfItems[row] = withContext(Dispatchers.IO) { provider.recent(context.applicationContext) }
+                val items = withContext(Dispatchers.IO) { provider.recent(context.applicationContext) }
+                holdIfShown(row)
+                shelfItems[row] = items
                 shelvesRead[row] = version
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -813,17 +898,24 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
             }
             val fill = left.removeAt(turn)
             try {
+                // Each one held back first where its place shows under the open shelves (holdIfShown)
                 when (fill) {
-                    is RowFill.Live -> liveNow = withContext(Dispatchers.IO) {
-                        LiveKeeper.load(app)
-                        LiveFavourites.load(app)
-                        LiveWatched.load(app)
-                        val tv = LiveApps.last ?: LiveApps.read(app)
-                        LiveNow(LiveChannels.offered(LiveKeeper.lineup, tv.labels), LiveKeeper.guide, tv)
+                    is RowFill.Live -> {
+                        val made = withContext(Dispatchers.IO) {
+                            LiveKeeper.load(app)
+                            LiveFavourites.load(app)
+                            LiveWatched.load(app)
+                            val tv = LiveApps.last ?: LiveApps.read(app)
+                            LiveNow(LiveChannels.offered(LiveKeeper.lineup, tv.labels), LiveKeeper.guide, tv)
+                        }
+                        holdIfShown(fill.anchor)
+                        liveNow = made
                     }
                     is RowFill.Items -> InicioShelves.of(fill.row)?.let { provider ->
                         val version = provider.version
-                        shelfItems[fill.row] = withContext(Dispatchers.IO) { provider.recent(app) }
+                        val items = withContext(Dispatchers.IO) { provider.recent(app) }
+                        holdIfShown(fill.anchor)
+                        shelfItems[fill.row] = items
                         shelvesRead[fill.row] = version
                     }
                     is RowFill.Lib -> {
@@ -831,7 +923,10 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
                             asked++
                             withContext(Dispatchers.IO) { server.libraryShelf(fill.library) }
                         }
-                        if (made != null) shelves[fill.library.id] = made
+                        if (made != null) {
+                            holdIfShown(fill.anchor)
+                            shelves[fill.library.id] = made
+                        }
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -843,7 +938,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
         }
         if (asked > 0) Out.i("inicio: $asked libraries' tiles and rows in ${SystemClock.uptimeMillis() - started} ms")
         // What the household can walk down to, by the rows' kinds and counts (never a title)
-        val shown = rowsNow
+        val shown = filledNow
         Out.i("inicio: ${shown.count { !it.pending }} rows on show (${shown.filter { !it.pending }
             .joinToString { it.key.substringBefore(':') }}), ${shown.count { it.pending }} left empty")
     }
@@ -945,6 +1040,32 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
     fun openItem(mark: ShelfMark) {
         val item = shelfItems[mark.row]?.firstOrNull { it.key == mark.key } ?: return
         InicioShelves.of(mark.row)?.open(context, item)
+    }
+
+    /**
+     * OK held on an item of another part's row, as on a title: its part's menu, the focus back on its card as it closes.
+     * An album, a list or a mix of Seguir escuchando: Música's (Escuchar, Añadir a or Quitar de Mi lista); a game of Seguir
+     * jugando: Continuar, and Desde el principio where Juegos offers it ([InicioShelf.restarts]).
+     */
+    fun itemMenu(mark: ShelfMark) {
+        val item = shelfItems[mark.row]?.firstOrNull { it.key == mark.key } ?: return
+        val provider = InicioShelves.of(mark.row) ?: return
+        when (mark.row) {
+            InicioRows.LISTENING -> scope.launch {
+                val recent = withContext(Dispatchers.IO) {
+                    com.vesper.tv.music.MusicRecent.kept(context).firstOrNull { it.id == item.key }
+                } ?: return@launch
+                // Mi lista's music read first, so the menu says Añadir or Quitar rightly
+                com.vesper.tv.music.MusicSaved.load(context)
+                val album = com.vesper.tv.music.Collection(recent.id, recent.playlistId, recent.title, recent.subtitle,
+                    recent.artwork, recent.kind)
+                menus.music(context, album, open = { provider.open(context, item) }, focusBack = { focusBack() })
+            }
+            InicioRows.GAMES -> menus.show(CardMenu(item.subtitle.orEmpty().uppercase(), item.title, listOfNotNull(
+                MenuItem(Choice.GAME_CONTINUE, context.getString(R.string.games_continue)) { provider.open(context, item) },
+                MenuItem(Choice.GAME_RESTART, context.getString(R.string.games_from_start)) { provider.restart(context, item) }
+                    .takeIf { provider.restarts }), focusBack = { focusBack() }))
+        }
     }
 
     /** What the cards' menus do here: a page over Inicio, the player, a service's app. */
@@ -1065,10 +1186,14 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
     // Down from the dock (and Up or Back from the first shelf) is one move: the shelves rise and come in, the dock drops and
     // goes and the spotlight goes up, smaller, together, decelerating; its words change as it moves (Spotlight). Until 13
     // December 2026 the shelves took 260 ms, the dock 180 and the words 620 more after them, and the words on show jumped
-    // to their smaller size before fading: two steps, «torpe»
-    val shelvesShown by animateFloatAsState(if (open) 1f else 0f, tween(if (open) OPEN_MS else CLOSE_MS, easing = Glide), label = "shelves")
-    val dockShown by animateFloatAsState(if (open) 0f else 1f, tween(if (open) OPEN_MS * 2 / 3 else CLOSE_MS, easing = Glide), label = "dock")
-    val compact by animateFloatAsState(if (open) 1f else 0f, tween(if (open) OPEN_MS else CLOSE_MS, easing = Glide), label = "spotlight")
+    // to their smaller size before fading: two steps, «torpe». The app's own times and ease (Motion): the shelves come in as
+    // a page does and go as one, the dock goes in a fade's time; with Menos animaciones the spotlight is there at once
+    val shelvesShown by animateFloatAsState(if (open) 1f else 0f,
+        tween(if (open) Motion.PAGE_IN_MS else Motion.PAGE_OUT_MS, easing = Motion.Glide), label = "shelves")
+    val dockShown by animateFloatAsState(if (open) 0f else 1f,
+        tween(if (open) Motion.FADE_MS else Motion.PAGE_OUT_MS, easing = Motion.Glide), label = "dock")
+    val compact by animateFloatAsState(if (open) 1f else 0f,
+        Motion.glide(if (open) Motion.PAGE_IN_MS else Motion.PAGE_OUT_MS), label = "spotlight")
     Box(Modifier
         .fillMaxSize()
         .drawWithContent { if (!covered) drawContent() }
@@ -1134,7 +1259,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 },
                 verticalAlignment = Alignment.CenterVertically) {
-                SpotButton(stringResource(R.string.spot_more_info), Icons.info, onClick = { picks.getOrNull(pick)?.let { onOpen(it) } },
+                // The sheets' and pages' action pill, as every main button (look.md: one height for buttons in a row)
+                ActionPill(stringResource(R.string.spot_more_info), Icons.info, onClick = { picks.getOrNull(pick)?.let { onOpen(it) } },
+                    primary = true,
                     modifier = Modifier
                         .focusRequester(heroButton)
                         .focusProperties { canFocus = top }
@@ -1155,7 +1282,7 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
                                     true
                                 }
                                 Key.DirectionDown -> {
-                                    appsFocus.restore()
+                                    appsFocus.home()
                                     true
                                 }
                                 else -> false
@@ -1192,12 +1319,14 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
                 rows.forEachIndexed { rowIndex, row ->
                     val itemIndex = firstRowItem + rowIndex
                     item(key = row.key) {
-                        // A row still waiting to be filled holds its place and takes no room
+                        // A row still waiting to be filled (or held back: held) holds its place and takes no room; one that
+                        // was waiting here fades in where it stands as it comes (appear), one filled before it shows is there
+                        val late = remember { booleanArrayOf(row.pending) }
                         if (row.pending) return@item
                         Faded(shown = shelfItem <= itemIndex) {
                             HomeShelf(row, rowFocus.getOrPut(row.key) { RowFocus() },
                                 at = { if (focusedItem == itemIndex) focusedIndex else null },
-                                open = openNow, live = liveNow, now = liveTime, home = home,
+                                open = openNow, live = liveNow, now = liveTime, home = home + rowsBack,
                                 onFocused = { index, title ->
                                     focusedItem = itemIndex
                                     shelfItem = itemIndex
@@ -1225,18 +1354,29 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
                                         }
                                     }
                                 },
-                                // OK held: the card's menu (CardMenu), its focus back on the card as it closes
+                                // OK held: the card's menu (CardMenu), its focus back on the card as it closes; another
+                                // part's item, its part's
                                 onLongClick = { title ->
-                                    menus.title(context, title, if (row.key == InicioPrefs.CONTINUE) MenuAt.CONTINUE else MenuAt.ROW,
+                                    val special = title.special
+                                    if (special is ShelfMark) itemMenu(special)
+                                    else menus.title(context, title, if (row.key == InicioPrefs.CONTINUE) MenuAt.CONTINUE else MenuAt.ROW,
                                         actions, focusBack = { focusBack() })
                                 },
-                                // Up from the first shelf closes them (HomeActivity: back to the dock)
-                                modifier = Modifier.onPreviewKeyEvent { event ->
-                                    if (rowIndex == firstShelf && event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp) {
-                                        closeShelves()
-                                        true
-                                    } else false
-                                })
+                                // Up from the first shelf closes them (HomeActivity: back to the dock); Down onto a row held
+                                // back under this one brings it (toHeldBelow)
+                                modifier = Modifier
+                                    .then(if (late[0]) Modifier.appear() else Modifier)
+                                    .onPreviewKeyEvent { event ->
+                                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                        when (event.key) {
+                                            Key.DirectionUp -> rowIndex == firstShelf && run {
+                                                closeShelves()
+                                                true
+                                            }
+                                            Key.DirectionDown -> toHeldBelow(rowIndex)
+                                            else -> false
+                                        }
+                                    })
                         }
                     }
                 }
@@ -1364,8 +1504,8 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
     }
 }
 
-/** Where the spotlight's words end at rest, over Más info (52 high, 24 under them), and over the open shelves. */
-private const val SPOT_ACTIONS_H = 52
+/** Where the spotlight's words end at rest, over Más info (an action pill, 68 high, 24 under them), and over the open shelves. */
+private const val SPOT_ACTIONS_H = 68
 private const val SPOT_REST_BOTTOM = Home.HERO_BOTTOM - SPOT_ACTIONS_H - 24
 private const val SPOT_COMPACT_BOTTOM = Home.HERO_COMPACT_TOP + Home.HERO_COMPACT_H
 /** The dots 14 dp after Más info (HomeActivity's spot row). */
@@ -1373,19 +1513,16 @@ private const val SPOT_DOTS_GAP = 28
 /** How far the shelves rise as they open, and the dock drops as it goes (setShelvesOpen: 24 and 22 dp). */
 private const val SHELVES_RISE = 48
 private const val DOCK_DROP = 44
-/** The shelves opening (Down from the dock) and closing (Up or Back): one move each, decelerating. */
-private const val OPEN_MS = 340
-private const val CLOSE_MS = 300
 
 /**
- * The shelves' glide from row to row: the column from where it is to the focused row's place, decelerating over [MS], as one
- * scroll; a press during it starts the next from where the last had got to, at its speed (a decelerating curve sets off at
- * its fastest), so a held key never waits on the glide before it; and more than [LAG] behind (a held key outrunning it),
- * the column jumps to [LAG] behind and glides the rest ([run]'s farPx: the press's own rows and [LAG]). With Menos
- * animaciones it is there at once.
+ * The shelves' glide from row to row: the column from where it is to the focused row's place, the app's one move of the
+ * screen ([MS] along Motion.Glide), as one scroll; a press during it starts the next from where the last had got to, at
+ * its speed (a decelerating curve sets off at its fastest), so a held key never waits on the glide before it; and more than
+ * [LAG] behind (a held key outrunning it), the column jumps to [LAG] behind and glides the rest ([run]'s farPx: the
+ * press's own rows and [LAG]). With Menos animaciones it is there at once.
  */
 internal object ShelvesGlide {
-    const val MS = 260
+    const val MS = Motion.GLIDE_MS
     /**
      * Board pixels: how far behind its last place the column may be as the next press comes, a third of a poster row; the
      * rest it jumps, so the focused row stays on screen however fast the key repeats. A press from rest, or ten a second,
@@ -1407,16 +1544,13 @@ internal object ShelvesGlide {
                 scrollBy(jump)
                 at += jump
             }
-            animate(at, to, animationSpec = tween(MS, easing = Glide)) { value, _ ->
+            animate(at, to, animationSpec = tween(MS, easing = Motion.Glide)) { value, _ ->
                 scrollBy(value - at)
                 at = value
             }
         }
     }
 }
-
-/** Vesper Home's DecelerateInterpolator(1.5), its shelves' and dock's moves. */
-private val Glide = Easing { 1f - Math.pow((1f - it).toDouble(), 3.0).toFloat() }
 
 /** Whether Inicio is in its evening now (or at [at], the shots'): Evening's hours, the sky's sunset where it is known. */
 private fun eveningNow(context: Context, at: LocalDateTime?): Boolean {
@@ -1699,10 +1833,10 @@ internal object NoScroll : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = 0f
 }
 
-/** A row that fades away as the focus goes below it (the rows above the focused one), and back. */
+/** A row that fades away as the focus goes below it (the rows above the focused one), and back: a fade, Motion's. */
 @Composable
 internal fun Faded(shown: Boolean, content: @Composable () -> Unit) {
-    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(200, easing = FastOutSlowInEasing), label = "row")
+    val alpha by animateFloatAsState(if (shown) 1f else 0f, Motion.fade(), label = "row")
     Box(Modifier.graphicsLayer {
         this.alpha = alpha
         compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -1793,32 +1927,11 @@ internal fun pluralSeasons(count: Int): String =
 
 // ----- rows -------------------------------------------------------------------------------------------
 
-@Composable
-internal fun RowTitle(text: String, modifier: Modifier = Modifier, note: String? = null, spark: Boolean = false) {
-    val styles = LocalStyles.current
-    if (note == null && !spark) {
-        Text(text, style = styles.rowTitle, maxLines = 1, modifier = modifier.padding(start = GUTTER.dp))
-        return
-    }
-    // The name and its quiet note on one baseline (docs/redesign: .rt small, 14 px after it); an AI row's spark
-    // before them in the accent (BuscarIA: 28 px, 12 px before the name)
-    Row(modifier.padding(start = GUTTER.dp)) {
-        if (spark) {
-            com.vesper.tv.ui.look.Icon(Icons.spark, LocalLook.current.accent, modifier = Modifier.align(Alignment.CenterVertically))
-            Spacer(Modifier.width(12.dp))
-        }
-        BasicText(text, style = styles.rowTitle, maxLines = 1, modifier = Modifier.alignByBaseline())
-        if (note != null) {
-            Spacer(Modifier.width(14.dp))
-            BasicText(note, style = styles.rowNote, maxLines = 1, modifier = Modifier.alignByBaseline())
-        }
-    }
-}
-
 /**
- * Home pressed ([home], MainActivity's count of them): a row of Inicio back to its first card, once a press, as Netflix's
- * rows start at their first title; a row composed again later (scrolled out of Inicio and back) stays where it was left
- * since. Until 9 December 2026 only the apps went back, and Seguir viendo began at its second title after Home (the TV).
+ * Home pressed ([home], MainActivity's count of them; on Inicio's shelves also the times they closed): a row of Inicio back
+ * to its first card, once a press, as Netflix's rows start at their first title; a row composed again later (scrolled out
+ * of Inicio and back) stays where it was left since. Until 9 December 2026 only the apps went back, and Seguir viendo
+ * began at its second title after Home (the TV).
  */
 @Composable
 internal fun HomeReset(home: Int, rowState: LazyListState) {
@@ -2131,7 +2244,7 @@ private fun todays(context: android.content.Context, data: InicioData): String? 
 @Composable
 private fun BoxScope.HomeNotice(text: String?, onGone: () -> Unit, holdMs: Long) {
     var shown by remember { mutableStateOf<String?>(null) }
-    val alpha by animateFloatAsState(if (text != null) 1f else 0f, tween(Cinema.FADE_MS), label = "notice")
+    val alpha by animateFloatAsState(if (text != null) 1f else 0f, Motion.fade(), label = "notice")
     LaunchedEffect(text) {
         if (text != null) {
             shown = text
@@ -2160,7 +2273,7 @@ private fun BoxScope.HomeNotice(text: String?, onGone: () -> Unit, holdMs: Long)
 @Composable
 internal fun BoxScope.Notice(text: String?, onGone: () -> Unit, holdMs: Long = NOTICE_HOLD_MS) {
     var shown by remember { mutableStateOf<String?>(null) }
-    val alpha by animateFloatAsState(if (text != null) 1f else 0f, tween(240), label = "notice")
+    val alpha by animateFloatAsState(if (text != null) 1f else 0f, Motion.fade(), label = "notice")
     LaunchedEffect(text) {
         if (text != null) {
             shown = text

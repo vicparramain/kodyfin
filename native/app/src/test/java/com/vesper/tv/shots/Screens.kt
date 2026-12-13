@@ -113,6 +113,11 @@ internal object Screens {
         Screen("inicio-solo", Place.HOME, "Inicio with the apps alone (the wizard's Ahora no, a fresh install): Vesper's welcome, the dock") {
             Inicio(solo = true)
         },
+        Screen("inicio-sin-jellyfin", Place.HOME, "Inicio before Vesper has a Jellyfin: the top bar, its sentence on glass where the rows start, the focus on Ajustes") {
+            Box(Modifier.fillMaxSize().background(LocalLook.current.ground)) {
+                com.vesper.tv.ui.InicioWithoutJellyfin(remember { FocusRequester() }, onPlace = { false })
+            }
+        },
         Screen("todas-las-apps", Place.HOME, "Todas las apps (the dock's Apps): Tus apps en Inicio's chips, each section's cards, one hidden") {
             AllAppsStage()
         },

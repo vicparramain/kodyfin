@@ -200,6 +200,9 @@
     </plurals>
 
     <string name="not_configured">Vesper does not have your Jellyfin yet. On the computer: python native/tools/tvspike.py config --yes</string>
+    <!-- Inicio with no Jellyfin yet: the sentence on glass, in the household's words -->
+    <string name="inicio_no_jellyfin">Vesper doesn\'t have your Jellyfin yet</string>
+    <string name="inicio_no_jellyfin_line">To connect it: Settings › Setup › Set up again</string>
     <string name="loading">Loading…</string>
 
     <string name="glass_title">Glass: %1$s</string>
