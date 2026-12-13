@@ -6,7 +6,6 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -41,7 +40,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -81,7 +79,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
-import coil3.decode.DataSource
 import coil3.request.ImageRequest
 import coil3.size.Scale
 import com.vesper.tv.Out
@@ -902,7 +899,9 @@ private fun GamesRow(row: GameRow, data: JuegosData, focus: RowFocus, state: Laz
                             .nudge(first = index == 0, last = index == row.games.lastIndex)
                             .liftedItem()
                             .leavingFade(state, index, CARD_GAP.dp)
-                            .animateItem(fadeInSpec = null, placementSpec = tween(SLIDE_MS, easing = LinearOutSlowInEasing), fadeOutSpec = null)
+                            // Those after a deleted game's card move into their places; with Menos animaciones, there at once
+                            .animateItem(fadeInSpec = null, fadeOutSpec = null,
+                                placementSpec = if (Motion.less) null else tween(SLIDE_MS, easing = LinearOutSlowInEasing))
                             .graphicsLayer {
                                 alpha = shown
                                 compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -977,8 +976,8 @@ private fun GameFrame(picture: String?, w: Int, h: Int, p: () -> Float, modifier
 }
 
 /**
- * A game's picture whole in its screen, asked for at the screen's size: faded in over Vesper Home's 250 ms as it comes, at
- * once from the memory cache, where a picture already seen must not blink (the shelves' pictures' rule).
+ * A game's picture whole in its screen, asked for at the screen's size. It fades in over the screen's dark as every
+ * picture does (Coil's crossfade, VesperApp), at once from the memory cache.
  */
 @Composable
 private fun GamePicture(url: String, width: Int, height: Int, modifier: Modifier) {
@@ -987,14 +986,7 @@ private fun GamePicture(url: String, width: Int, height: Int, modifier: Modifier
     val request = remember(url, width, height) {
         ImageRequest.Builder(context).data(url).size(width, height).scale(Scale.FIT).build()
     }
-    val shown = remember(url) { mutableFloatStateOf(0f) }
-    var fading by remember(url) { mutableStateOf(false) }
-    AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Fit,
-        modifier = modifier.graphicsLayer { alpha = shown.floatValue },
-        onSuccess = { state -> if (state.result.dataSource == DataSource.MEMORY_CACHE) shown.floatValue = 1f else fading = true })
-    if (fading) LaunchedEffect(url) {
-        animate(shown.floatValue, 1f, animationSpec = tween(Cinema.FADE_MS)) { value, _ -> shown.floatValue = value }
-    }
+    AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Fit, modifier = modifier)
 }
 
 /**
