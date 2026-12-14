@@ -38,6 +38,8 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
 
 /**
  * The text's roles, one size, weight and tone each on every screen (look.md, rule 2), so the same kind of words never
@@ -272,6 +274,28 @@ fun Modifier.fadingEdges(state: ScrollableState, edge: Dp = EDGE_FADE.dp, across
                 blendMode = BlendMode.DstIn)
         }
     }
+
+/**
+ * A row's window reaching [side] past each of its ends and [over] and [under] past its top and its foot, while the row is
+ * laid out where it stood: a focused piece's zoom and ring and the edge's bump ([bumps]) show there, never cut by the
+ * row's clip or by its fade's layer ([fadingEdges], which goes after it). Inside, the row keeps its pieces where they
+ * were with as much more padding (the pills' rows, the ficha's seasons).
+ */
+fun Modifier.reachPast(side: Dp, over: Dp, under: Dp = over): Modifier = this.layout { measurable, constraints ->
+    val x = side.roundToPx()
+    val top = over.roundToPx()
+    val foot = under.roundToPx()
+    val wide = Constraints(
+        maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth + 2 * x else Constraints.Infinity,
+        maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight + top + foot else Constraints.Infinity)
+    val placeable = measurable.measure(wide)
+    layout((placeable.width - 2 * x).coerceAtLeast(0), (placeable.height - top - foot).coerceAtLeast(0)) {
+        placeable.place(-x, -top)
+    }
+}
+
+/** What a focused chip or pill needs past it: the edge's bump (6 dp) and its zoom (4 % of its width, half to a side). */
+const val BUMP_ROOM = 10
 
 /** How far a list fades into its edge ([fadingEdges]). */
 const val EDGE_FADE = 36

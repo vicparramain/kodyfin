@@ -165,6 +165,8 @@ import java.util.UUID
 import kotlin.math.roundToInt
 import com.vesper.tv.ui.look.CardBar
 import com.vesper.tv.ui.look.fadingEdges
+import com.vesper.tv.ui.look.reachPast
+import com.vesper.tv.ui.look.BUMP_ROOM
 import com.vesper.tv.ui.look.PillsRow
 
 // A title's page the whole screen (DetailsPage; Vesper Home's details card until 13 December 2026), in board pixels
@@ -1092,12 +1094,17 @@ private fun SeasonsPart(title: Title, ficha: Ficha?, seasons: List<Season>, show
         ChipsHeading(stringResource(R.string.row_episodes))
         // Entered at the season on show: the focus picks the season, and Up from an episode passed over another. However
         // many seasons there are, they stay on the page: the chips move with the focus, what the season holds at their right
+        // The row's window reaches past it (the household, 14 December 2026: the bump at its ends was cut by the row), and
+        // its keep-room, its fade and its padding grow as much, so the chips and the fade stay where they were
         val chips = rememberLazyListState(initialFirstVisibleItemIndex = (shown - 1).coerceAtLeast(0))
-        CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(24.dp, 160.dp, list = chips)) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom((24 + BUMP_ROOM).dp, (160 + BUMP_ROOM).dp,
+            list = chips)) {
             LazyRow(state = chips, modifier = tabsFocus.row(Modifier.weight(1f, fill = false).padding(start = 14.dp)
-                .fadingEdges(chips, 64.dp, across = true).onFocusChanged { if (it.hasFocus) focus.part = Part.SEASONS }, chips),
-                // Room over and under the chips for the focus's zoom, inside the row's faded layer
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .reachPast(BUMP_ROOM.dp, BUMP_ROOM.dp).fadingEdges(chips, (64 + BUMP_ROOM).dp, across = true)
+                .onFocusChanged { if (it.hasFocus) focus.part = Part.SEASONS }, chips),
+                // Room round the chips for the focus's zoom and the edge's bump, inside the row's faded layer
+                contentPadding = PaddingValues(horizontal = (6 + BUMP_ROOM).dp, vertical = (2 + BUMP_ROOM).dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 itemsIndexed(seasons, key = { _, season -> season.id }) { index, season ->
                     val name = when (season.number) {

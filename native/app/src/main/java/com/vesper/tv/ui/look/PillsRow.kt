@@ -12,8 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -31,18 +29,7 @@ fun PillsRow(bleed: Dp, gap: Dp, modifier: Modifier = Modifier, under: Dp = 0.dp
     CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(bleed + KEEP_BEFORE.dp, bleed + KEEP_AFTER.dp,
         scroll = scroll)) {
         Row(modifier
-            .layout { measurable, constraints ->
-                val side = bleed.roundToPx()
-                val over = PILL_ROOM.dp.roundToPx()
-                val below = (PILL_ROOM.dp + under).roundToPx()
-                val wide = Constraints(
-                    maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth + 2 * side else Constraints.Infinity,
-                    maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight + over + below else Constraints.Infinity)
-                val placeable = measurable.measure(wide)
-                layout((placeable.width - 2 * side).coerceAtLeast(0), (placeable.height - over - below).coerceAtLeast(0)) {
-                    placeable.place(-side, -over)
-                }
-            }
+            .reachPast(bleed, PILL_ROOM.dp, PILL_ROOM.dp + under)
             .fadingEdges(scroll, across = true)
             .horizontalScroll(scroll)
             .padding(start = bleed, end = bleed, top = PILL_ROOM.dp, bottom = PILL_ROOM.dp + under),
