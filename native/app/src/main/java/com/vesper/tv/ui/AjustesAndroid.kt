@@ -10,7 +10,9 @@ import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -22,6 +24,8 @@ import com.vesper.tv.apps.CastKeeper
 import com.vesper.tv.apps.CastWatch
 import com.vesper.tv.ui.look.PaneList
 import com.vesper.tv.ui.look.PaneSection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Android's own pages the household reaches for, by the actions this TV's settings answer. As Android's home
@@ -65,6 +69,29 @@ internal object SystemPages {
     }
 }
 
+/** Android's pages this TV answers, read once as Ajustes first opens: they stay as they are while Vesper runs. */
+private object PagesKept {
+    var pages by mutableStateOf<List<Pair<SystemPages.Page, Intent>>?>(null)
+}
+
+/**
+ * Reads which of Android's pages this TV answers, off the main thread: each page asks Android's package manager, and asked
+ * as the pane was composed they stopped the TV, a pane composed ahead a piece at a time (AheadHost) cannot pause inside them.
+ */
+internal suspend fun prefetchAndroidPages(context: Context) {
+    if (PagesKept.pages != null) return
+    val app = context.applicationContext
+    PagesKept.pages = withContext(Dispatchers.IO) {
+        val started = SystemClock.uptimeMillis()
+        SystemPages.PAGES.mapNotNull { page -> SystemPages.intent(app, page)?.let { page to it } }.also {
+            Out.i("ajustes: ${it.size} of Android's ${SystemPages.PAGES.size} pages answer (${SystemClock.uptimeMillis() - started} ms)")
+        }
+    }
+}
+
+/** Whether Ajustes de Android has what it shows: Ajustes shows the section only then, whole. */
+internal fun androidReady(): Boolean = PagesKept.pages != null
+
 /**
  * Ajustes de Android as Vesper Home's pane: Chromecast first while Vesper is Android's home (AjustesCast.kt), then a row for
  * each of Android's pages, which OK opens; Back there comes back here.
@@ -72,12 +99,7 @@ internal object SystemPages {
 @Composable
 internal fun AndroidPanel(first: FocusRequester) {
     val context = LocalContext.current
-    val pages = remember {
-        val started = SystemClock.uptimeMillis()
-        SystemPages.PAGES.mapNotNull { page -> SystemPages.intent(context, page)?.let { page to it } }.also {
-            Out.i("ajustes: ${it.size} of Android's ${SystemPages.PAGES.size} pages answer (${SystemClock.uptimeMillis() - started} ms)")
-        }
-    }
+    val pages = PagesKept.pages.orEmpty()
     // Cast's keeper as it stands, read at once (the record and the packages), then followed
     remember { CastKeeper.peek(context) }
     val cast by CastKeeper.view.collectAsState()

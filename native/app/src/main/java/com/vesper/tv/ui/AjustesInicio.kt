@@ -261,6 +261,31 @@ private fun placeName(shelf: com.vesper.tv.jellyfin.Shelf): Int = when (shelf) {
 }
 
 /**
+ * One of Inicio's rows in Ajustes › Inicio: its switch ([shown]; null for a row always shown, which says so) and its Mover,
+ * ringed in the accent while [lifted], and scrolled into view as it is carried past the pane's edge. A composable of its
+ * own, so the pane composed ahead (AheadHost) can pause between rows, and a move composes again only the rows it changes.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HomeRowSetting(label: String, index: Int, lifted: Boolean, shown: Boolean?, always: String, moveLabel: String,
+                           place: String, moverHint: String, onSwitch: () -> Unit, onMove: () -> Unit) {
+    val look = LocalLook.current
+    val into = remember { BringIntoViewRequester() }
+    if (lifted) LaunchedEffect(index) { runCatching { into.bringIntoView() } }
+    Row(Modifier.fillMaxWidth().bringIntoViewRequester(into), verticalAlignment = Alignment.CenterVertically) {
+        val ringed = Modifier
+            .weight(1f)
+            .drawWithContent {
+                drawContent()
+                if (lifted) innerRing(look.accent, 20.dp.toPx(), 3.dp.toPx())
+            }
+        if (shown != null) SwitchSetting(label, shown, null, ringed) { onSwitch() }
+        else ValueSetting(label, always, null, ringed)
+        RowButton(Icons.reorder, moveLabel, onClick = onMove, modifier = Modifier.padding(start = 12.dp).helps(place, moverHint))
+    }
+}
+
+/**
  * Ajustes › Inicio as Vesper Home's pane: Tu resumen's summaries first when there are some (OK opens one: [onResumen]),
  * El tiempo (Ciudad del tiempo: Automático, by the network, or the city typed, whose OK opens its dialog over the page:
  * [onCity], with the row to go back to), Filas (Inicio's rows in the household's order, each with its switch but Seguir
@@ -397,43 +422,29 @@ fun HomePanel(first: FocusRequester, onMoving: (Boolean) -> Unit, onResumen: (St
             row !in InicioPrefs.ROWS || row !in hidden && (row != InicioRows.YOUTUBE || listings)
         }
         PaneSection(stringResource(R.string.home_rows), stringResource(R.string.settings_rows_shown, shownRows, order.size))
+        val moveLabel = stringResource(R.string.home_move)
+        val always = stringResource(R.string.home_row_always)
         order.forEachIndexed { index, row ->
             key(row) {
-                val lifted = moving == row
-                val into = remember { BringIntoViewRequester() }
-                // Carried past the pane's edge, the row scrolls into view
-                if (lifted) LaunchedEffect(index) { runCatching { into.bringIntoView() } }
-                Row(Modifier.fillMaxWidth().bringIntoViewRequester(into), verticalAlignment = Alignment.CenterVertically) {
-                    val place = Modifier
-                        .weight(1f)
-                        .drawWithContent {
-                            drawContent()
-                            if (lifted) innerRing(look.accent, 20.dp.toPx(), 3.dp.toPx())
-                        }
-                    val label = labels[row] ?: row
-                    if (row in InicioPrefs.ROWS) {
-                        // Recomendado en YouTube shows only with Android's TV listings: off without them, its switch asking
-                        val listed = row != InicioRows.YOUTUBE || listings
-                        val shown = row !in hidden && listed
-                        SwitchSetting(label, shown, null, place) {
-                            if (moving != null) return@SwitchSetting
+                // Recomendado en YouTube shows only with Android's TV listings: off without them, its switch asking
+                val listed = row != InicioRows.YOUTUBE || listings
+                val shown = if (row in InicioPrefs.ROWS) row !in hidden && listed else null
+                HomeRowSetting(labels[row] ?: row, index, lifted = moving == row, shown = shown, always = always,
+                    moveLabel = moveLabel, place = placeOf(row), moverHint = moverHint,
+                    onSwitch = {
+                        if (moving == null && shown != null) {
                             InicioPrefs.setHidden(context, row, shown)
                             hidden = InicioPrefs.hidden(context)
                             if (!shown && !listed) askListings.launch(TvListings.PERMISSION)
                         }
-                    } else {
-                        ValueSetting(label, stringResource(R.string.home_row_always), null, place)
-                    }
-                    RowButton(Icons.reorder, stringResource(R.string.home_move),
-                        onClick = {
-                            if (moving == null) {
-                                before = order
-                                moving = row
-                                onMoving(true)
-                            }
-                        },
-                        modifier = Modifier.padding(start = 12.dp).helps(placeOf(row), moverHint))
-                }
+                    },
+                    onMove = {
+                        if (moving == null) {
+                            before = order
+                            moving = row
+                            onMoving(true)
+                        }
+                    })
             }
         }
         // Inicio según la hora: the same rows, reordered by the time of day; those moved by hand stay put

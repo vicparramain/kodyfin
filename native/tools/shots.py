@@ -9,6 +9,8 @@ household's theme) or the themes asked for, with captures/shots/index.html to lo
   python native/tools/shots.py serie --keys "down down right*3"
                                                     those keys on one screen: a shot at the start and after each
   python native/tools/shots.py --list               the screens
+  python native/tools/shots.py ajustes --cost --keys "down*12 up*12"
+                                                    what composing costs after each key, piece by piece (no shots)
   --themes ember,mono (or all)   --settle 600 (ms a key lets pass)   --clean (empty the folder first)
 
 Keys: up down left right ok back menu, right*3 for three, right@0,60,120 for shots 60 and 120 ms after it;
@@ -67,7 +69,7 @@ def gradle(properties):
     with subprocess.Popen(command, cwd=NATIVE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as process:
         for raw in process.stdout:
             line = decoded(raw).strip()
-            if line.startswith(("shot ", "strip ", "focus ", "open ", "waited ", "log ")):
+            if line.startswith(("shot ", "strip ", "focus ", "open ", "waited ", "log ", "cost")):
                 shown += line.startswith("shot ")
                 print("  " + line, flush=True)
             elif " FAILED" in line or line.startswith(("e: ", "FAILURE", "BUILD FAILED")) or "Exception" in line:
@@ -113,6 +115,8 @@ def main():
     parser.add_argument("--themes", help=f"{','.join(THEMES)}, or all (Mono, the household's, if not said)")
     parser.add_argument("--settle", help="what each key lets pass, in ms (900)")
     parser.add_argument("--clean", action="store_true", help="empty captures/shots first")
+    parser.add_argument("--cost", action="store_true",
+                        help="time what composing costs after each of --keys on one screen (shots/PaneCost.kt), no shots")
     parser.add_argument("--list", action="store_true", help="the screens, and the suite's")
     args = parser.parse_args()
 
@@ -126,7 +130,14 @@ def main():
     if unknown:
         sys.exit(f"No screen {', '.join(unknown)}: {', '.join(known)}")
     properties = {}
-    if args.keys is not None:
+    if args.cost:
+        if len(args.screens) != 1:
+            sys.exit('--cost times one screen: shots.py ajustes --cost --keys "down*12 up*12"')
+        properties["cost"] = "1"
+        properties["screen"] = args.screens[0]
+        if args.keys:
+            properties["keys"] = args.keys
+    elif args.keys is not None:
         if len(args.screens) != 1:
             sys.exit("--keys plays on one screen: shots.py serie --keys \"down down\"")
         properties["screen"] = args.screens[0]

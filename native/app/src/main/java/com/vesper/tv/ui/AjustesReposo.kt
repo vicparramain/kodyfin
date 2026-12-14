@@ -86,9 +86,10 @@ internal fun RestPanel(first: FocusRequester, onReposo: (FocusRequester) -> Unit
         val dimAt = RestTimes.DIM.indexOf(dim).coerceAtLeast(0)
         PaneSection(stringResource(R.string.rest_dim), restWords(context, dim).ifEmpty { null }, grid = true)
         PaneGrid(RestTimes.DIM, COLUMNS) { index, choice ->
-            val said = if (choice > 0) context.getString(R.string.rest_said_dim, restWords(context, choice))
+            // What the bar says, put together only as OK asks for it
+            fun said() = if (choice > 0) context.getString(R.string.rest_said_dim, restWords(context, choice))
                 else context.getString(R.string.rest_said_dim_never)
-            OptionChip(restWords(context, choice), choice == dim, onClick = { pick(choice, dim, TvRest::chooseDim, said) },
+            OptionChip(restWords(context, choice), choice == dim, onClick = { pick(choice, dim, TvRest::chooseDim, said()) },
                 modifier = Modifier
                     .weight(1f)
                     .then(if (index == dimAt) Modifier.focusRequester(dimEntry) else Modifier)
@@ -103,12 +104,12 @@ internal fun RestPanel(first: FocusRequester, onReposo: (FocusRequester) -> Unit
         val offAt = RestTimes.OFF.indexOf(off).coerceAtLeast(0)
         PaneSection(stringResource(R.string.rest_off), restWords(context, off).ifEmpty { null }, grid = true)
         PaneGrid(RestTimes.OFF, COLUMNS) { index, choice ->
-            val said = when {
+            fun said() = when {
                 choice > 0 -> context.getString(R.string.rest_said_off, restWords(context, choice))
                 asks != null -> context.getString(R.string.rest_said_off_never_asks, restWords(context, asks))
                 else -> context.getString(R.string.rest_said_off_never)
             }
-            OptionChip(restWords(context, choice), choice == off, onClick = { pick(choice, off, TvRest::chooseOff, said) },
+            OptionChip(restWords(context, choice), choice == off, onClick = { pick(choice, off, TvRest::chooseOff, said()) },
                 modifier = Modifier
                     .weight(1f)
                     .then(if (index == offAt) Modifier.focusRequester(offEntry) else Modifier)

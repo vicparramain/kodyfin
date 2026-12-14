@@ -32,11 +32,12 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -70,6 +71,8 @@ import com.vesper.tv.games.GamesKeeper
 import com.vesper.tv.jellyfin.LibraryPrefs
 import com.vesper.tv.phone.PhoneService
 import com.vesper.tv.trakt.TraktShown
+import com.vesper.tv.ui.look.Ahead
+import com.vesper.tv.ui.look.AheadHost
 import com.vesper.tv.ui.look.ArtUnder
 import com.vesper.tv.ui.look.Caps
 import com.vesper.tv.ui.look.HelpBar
@@ -174,7 +177,9 @@ private fun opening(context: Context): Section = when {
  * foot; on its right the focused section's pane, its name and a line under it, its rows, and a bar at its foot with what
  * the focused piece is for, the keys it takes and a confirmation now and then.
  *
- * The pane follows the focus down the rail. Right or OK goes in, to its first row (Pantalla y aspecto: the theme in use);
+ * The pane follows the focus down the rail, composed ahead a piece at a time ([AheadHost]: composed at once, each section
+ * stopped the TV for 100 to 450 ms) and shown with its name once whole. Right or OK goes in, to its first row (Pantalla y
+ * aspecto: the theme in use), finishing the pane at once if it was still being composed;
  * Left at the pane's edge and Back come back to the section; Back on the rail closes. While the pane has the focus the rail
  * takes none, so Up and Down stop at the pane's ends. Ajustes opens where it was left.
  */
@@ -185,8 +190,9 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     val focusManager = LocalFocusManager.current
     val covered = LocalCovered.current
     val context = LocalContext.current
-    var shown by remember { mutableStateOf(opening(context)) }
-    LaunchedEffect(shown) { AjustesOpening.keep(context, shown.name) }
+    /** The section the rail's focus is on ([Ahead.next]) and the one the pane shows ([Ahead.shown]), read only where needed. */
+    val ahead = remember { Ahead(opening(context)) }
+    LaunchedEffect(ahead) { snapshotFlow { ahead.next }.collect { AjustesOpening.keep(context, it.name) } }
     /** A section's rows have the focus: Back, and Left at the pane's edge, go back to its section. */
     var inPanel by remember { mutableStateOf(false) }
     /** Whether the rail's sections take the focus: not while the pane has it. */
@@ -204,7 +210,10 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     var cityAsk by remember { mutableStateOf<FocusRequester?>(null) }
     /** Reposo's Salvapantallas › Ver ahora: the screensaver over everything and the row it goes back to. */
     var reposoFrom by remember { mutableStateOf<FocusRequester?>(null) }
-    val panelFirst = remember { FocusRequester() }
+    /** Each section's first row, where Right goes in. */
+    val firsts = remember { Section.entries.associateWith { FocusRequester() } }
+    /** Right on a section whose pane was still being composed: the focus goes in once it shows. */
+    var entering by remember { mutableStateOf<Section?>(null) }
     /** Aspecto de los subtítulos, opened from Reproducción's row over the whole sheet. */
     var subtitleLook by remember { mutableStateOf(false) }
     // Each closing reads the look again for its row, and the focus goes back to that row
@@ -216,10 +225,51 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     val bar = remember { SettingsBar() }
     fun focusBack() {
         railOpen.value = true
-        runCatching { rows.getValue(shown).requestFocus() }
+        runCatching { rows.getValue(ahead.next).requestFocus() }
     }
     fun enter() {
-        if (shown.panel && shown.ready()) runCatching { panelFirst.requestFocus() }
+        val section = ahead.next
+        if (!section.panel || !section.ready()) return
+        if (ahead.shown == section) runCatching { firsts.getValue(section).requestFocus() }
+        else {
+            entering = section
+            ahead.hurry = true
+        }
+    }
+    LaunchedEffect(ahead) {
+        snapshotFlow { ahead.shown }.collect { now ->
+            if (entering != now) return@collect
+            entering = null
+            // A frame to measure and place it, then in
+            repeat(2) { awaitFrame() }
+            if (ahead.next == now) runCatching { firsts.getValue(now).requestFocus() }
+        }
+    }
+    // Each section's pane, made once: what changes it reads from state, as the pane is composed ahead (AheadHost)
+    val onLookNow by rememberUpdatedState(onLook)
+    val onResumenNow by rememberUpdatedState(onResumen)
+    val panes = remember {
+        Section.entries.associateWith { section ->
+            val first = firsts.getValue(section)
+            val pane: @Composable () -> Unit = when (section) {
+                Section.PLAYBACK -> { { PlaybackPanel(first, lookRow = lookRow, lookVersion = lookVersion, onLook = { subtitleLook = true }) } }
+                Section.HOME -> { {
+                    HomePanel(first, onMoving = { panelMoving = it }, onResumen = { onResumenNow(it) }, onCity = { from -> cityAsk = from })
+                } }
+                Section.SERVICES -> { { ServicesPanel(first) } }
+                Section.TRAKT -> { { TraktPanel(first, onAsk = { ask, from -> traktAsk = ask to from }) } }
+                Section.APPS -> { { AppsPanel(first, onMoving = { panelMoving = it }, onAsk = { asking = it }) } }
+                Section.LOOK -> { { AspectPanel({ onLookNow(it) }, first) } }
+                Section.REST -> { { RestPanel(first, onReposo = { from -> reposoFrom = from }) } }
+                Section.SOUND -> { { SoundPanel(first) } }
+                Section.GAMES -> { { GamesPanel(first) } }
+                Section.PHONE -> { { PhonePanel(first) } }
+                Section.ANDROID -> { { AndroidPanel(first) } }
+                Section.SETUP -> { { com.vesper.tv.setup.SetupPanel(first, onAgain = { from -> setupAsk = from }) } }
+                Section.ABOUT -> { { AboutPane() } }
+            }
+            pane
+        }
     }
     // At first: the section's row, a frame on, once the rows can take the focus
     LaunchedEffect(Unit) {
@@ -227,11 +277,12 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         focusBack()
     }
     // What some sections show is read from the device as Ajustes opens (Mis servicios' apps and logos, Aplicaciones'
-    // banners, Juegos' cores), so each comes whole as the focus reaches it; the banners go as
+    // banners, Juegos' cores, Android's pages), so each comes whole as the focus reaches it; the banners go as
     // Ajustes closes
     LaunchedEffect(Unit) { prefetchServices(context) }
     LaunchedEffect(Unit) { prefetchApps(context) }
     LaunchedEffect(Unit) { prefetchGames(context) }
+    LaunchedEffect(Unit) { prefetchAndroidPages(context) }
     DisposableEffect(Unit) { onDispose { forgetApps() } }
     LaunchedEffect(subtitleLook) {
         if (subtitleLook || lookVersion == 0) return@LaunchedEffect
@@ -311,16 +362,21 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     Spacer(Modifier.matchParentSize().then(layer).glass(SettingsSheet.RADIUS.dp, whole = still))
                 }
                 Row(Modifier.matchParentSize()) {
-                    Rail(shown, rows, railOpen, subtitleLook, onFocused = { section ->
-                        shown = section
+                    Rail(ahead, rows, railOpen, subtitleLook, onFocused = { section ->
+                        ahead.next = section
+                        if (entering != section) {
+                            entering = null
+                            ahead.hurry = false
+                        }
                     }, onEnter = ::enter)
                     Spacer(Modifier.width(1.dp).fillMaxHeight().background(SettingsSheet.divider))
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        PaneHeader(stringResource(shown.label), stringResource(shown.sub))
+                        SectionHeader(ahead)
                         SheetLine(SettingsSheet.headerLine)
                         // The pane as one piece (the user, 8 December 2026: «Mis servicios se sigue cargando mal, como
                         // un trozo de pantalla hasta que está el resto»): the focused section's rows come in the same
-                        // frame as its name, once what it shows has been read, and nothing of it fades in on its own
+                        // frame as its name, once what it shows has been read and they are composed whole, and nothing
+                        // of it fades in on its own
                         Box(Modifier
                             .weight(1f)
                             .fillMaxWidth()
@@ -329,29 +385,8 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                                 if (it.hasFocus) railOpen.value = false
                             }
                             .focusGroup()) {
-                            val right = shown.takeIf { it.ready() && Tuning.on("pane") }
-                            if (right != null) key(right) {
-                                when (right) {
-                                    Section.PLAYBACK -> PlaybackPanel(panelFirst, lookRow = lookRow,
-                                        lookVersion = lookVersion, onLook = { subtitleLook = true })
-                                    Section.HOME -> HomePanel(panelFirst, onMoving = { panelMoving = it },
-                                        onResumen = onResumen, onCity = { from -> cityAsk = from })
-                                    Section.SERVICES -> ServicesPanel(panelFirst)
-                                    Section.TRAKT -> TraktPanel(panelFirst,
-                                        onAsk = { ask, from -> traktAsk = ask to from })
-                                    Section.APPS -> AppsPanel(panelFirst, onMoving = { panelMoving = it },
-                                        onAsk = { asking = it })
-                                    Section.LOOK -> AspectPanel(onLook, panelFirst)
-                                    Section.REST -> RestPanel(panelFirst, onReposo = { from -> reposoFrom = from })
-                                    Section.SOUND -> SoundPanel(panelFirst)
-                                    Section.GAMES -> GamesPanel(panelFirst)
-                                    Section.PHONE -> PhonePanel(panelFirst)
-                                    Section.ANDROID -> AndroidPanel(panelFirst)
-                                    Section.SETUP -> com.vesper.tv.setup.SetupPanel(panelFirst,
-                                        onAgain = { from -> setupAsk = from })
-                                    Section.ABOUT -> AboutPane()
-                                }
-                            }
+                            AheadHost(ahead, content = { section -> if (Tuning.on("pane")) panes.getValue(section) else NO_PANE },
+                                modifier = Modifier.fillMaxSize(), ready = { it.ready() })
                         }
                         HelpBar()
                     }
@@ -373,7 +408,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 TraktDialog(open, onClose = { toFirst ->
                     traktAsk = null
                     // Back to the row that asked; after Desconectar to the first, the account's row going
-                    runCatching { (if (toFirst) panelFirst else from).requestFocus() }
+                    runCatching { (if (toFirst) firsts.getValue(Section.TRAKT) else from).requestFocus() }
                 })
             }
             setupAsk?.let { from ->
@@ -398,25 +433,39 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     }
 }
 
-/** Whether what a section shows has been read: Mis servicios' apps and logos, Aplicaciones' banners, Juegos' cores. */
+/** The pane's name and the line under it: the section it shows, changing in the same frame as its rows. */
+@Composable
+private fun SectionHeader(ahead: Ahead<Section>) {
+    val section = ahead.shown
+    PaneHeader(stringResource(section.label), stringResource(section.sub))
+}
+
+/** The pane left out (the bench's "pane" off). */
+private val NO_PANE: @Composable () -> Unit = {}
+
+/**
+ * Whether what a section shows has been read: Mis servicios' apps and logos, Aplicaciones' banners, Juegos' cores, Android's
+ * pages this TV answers.
+ */
 private fun Section.ready(): Boolean = when (this) {
     Section.SERVICES -> servicesReady()
     Section.APPS -> appsReady()
     Section.GAMES -> gamesReady()
+    Section.ANDROID -> androidReady()
     else -> true
 }
 
 /**
  * The rail (SettingsActivity's left panel): Vesper's star, the sheet's name and the version; the sections in their groups,
  * scrolling under the focus; where Vesper stands with Jellyfin at its foot. Up and Down move along it and the pane follows
- * ([onFocused]); OK goes in ([onEnter]). Its rows take the focus only while [railOpen].
+ * ([onFocused]); OK goes in ([onEnter]). Its rows take the focus only while [railOpen]. A move composes again only the two
+ * rows it changes ([RailSection]): the whole rail and sheet composed again at every key were a third of what each cost.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Rail(shown: Section, rows: Map<Section, FocusRequester>, railOpen: MutableState<Boolean>,
+private fun Rail(ahead: Ahead<Section>, rows: Map<Section, FocusRequester>, railOpen: MutableState<Boolean>,
                  subtitleLook: Boolean, onFocused: (Section) -> Unit, onEnter: () -> Unit) {
     val context = LocalContext.current
-    val bar = LocalSettingsBar.current
     val look = LocalLook.current
     val covered = LocalCovered.current
     val enterHint = stringResource(R.string.settings_hint_section)
@@ -441,25 +490,8 @@ private fun Rail(shown: Section, rows: Map<Section, FocusRequester>, railOpen: M
                     GROUPS[section]?.let { group ->
                         RailEyebrow(stringResource(group), own = section == Section.PLAYBACK, first = section == Section.entries.first())
                     }
-                    // The section on show keeps its quiet mark wherever the focus is, fading into the ring as the ring
-                    // grows: tied to the pane's focus, Back dropped it a frame before the ring came, a flash (the
-                    // household, 13 December 2026: «cuando vuelvo al panel principal hay un efecto flash raro»)
-                    RailRow(stringResource(section.label), section.icon, badges[section], selected = section == shown,
-                        onClick = onEnter,
-                        modifier = Modifier
-                            .padding(vertical = 1.5.dp)
-                            .focusRequester(rows.getValue(section))
-                            .focusProperties {
-                                canFocus = railOpen.value && !subtitleLook
-                                if (section == Section.entries.first()) up = FocusRequester.Cancel
-                                if (section == Section.entries.last()) down = FocusRequester.Cancel
-                            },
-                        onFocused = { focused ->
-                            if (focused) {
-                                onFocused(section)
-                                bar.section(helps[section], if (section.panel) enterHint else closeHint)
-                            }
-                        })
+                    RailSection(section, ahead, badges[section], helps[section], if (section.panel) enterHint else closeHint,
+                        rows.getValue(section), railOpen, subtitleLook, onFocused, onEnter)
                 }
             }
         }
@@ -474,6 +506,34 @@ private fun Rail(shown: Section, rows: Map<Section, FocusRequester>, railOpen: M
         }
         RailStatus(status, on = config != null, modifier = Modifier.padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 22.dp))
     }
+}
+
+/**
+ * A section's row in the rail. The section on show keeps its quiet mark wherever the focus is, fading into the ring as the
+ * ring grows: tied to the pane's focus, Back dropped it a frame before the ring came, a flash (the household, 13 December
+ * 2026: «cuando vuelvo al panel principal hay un efecto flash raro»). Which section that is, it reads itself, so a move
+ * composes again the row it leaves and the row it reaches, and nothing else.
+ */
+@Composable
+private fun RailSection(section: Section, ahead: Ahead<Section>, badge: String?, help: String?, hint: String, row: FocusRequester,
+                        railOpen: MutableState<Boolean>, subtitleLook: Boolean, onFocused: (Section) -> Unit, onEnter: () -> Unit) {
+    val bar = LocalSettingsBar.current
+    val selected by remember(section, ahead) { derivedStateOf { ahead.next == section } }
+    RailRow(stringResource(section.label), section.icon, badge, selected = selected, onClick = onEnter,
+        modifier = Modifier
+            .padding(vertical = 1.5.dp)
+            .focusRequester(row)
+            .focusProperties {
+                canFocus = railOpen.value && !subtitleLook
+                if (section == Section.entries.first()) up = FocusRequester.Cancel
+                if (section == Section.entries.last()) down = FocusRequester.Cancel
+            },
+        onFocused = { focused ->
+            if (focused) {
+                onFocused(section)
+                bar.section(help, hint)
+            }
+        })
 }
 
 /** What a section is for, in the bar while its row has the focus. */

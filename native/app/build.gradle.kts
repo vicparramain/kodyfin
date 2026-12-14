@@ -148,7 +148,9 @@ dependencies {
 // (tools/shots.py, docs/pc-shots.md). Their PNGs go to native/captures/shots, which git ignores.
 // -Pshots.only=inicio,serie picks the suite's screens; -Pshots.screen=<name> with -Pshots.keys="down right*3"
 // plays those keys on one screen instead; -Pshots.themes (mono, ember,mono or all) and .settle reach the tests as they are.
+// -Pshots.cost with .screen and .keys times what composing costs after each key, piece by piece (shots/PaneCost.kt).
 val shots = providers.gradleProperty("shots").isPresent
+val shotCost = providers.gradleProperty("shots.cost").isPresent
 val shotsDir = rootProject.layout.projectDirectory.dir("captures/shots").asFile.absolutePath
 val shotOptions = listOf("themes", "settle", "screen", "keys")
     .associateWith { providers.gradleProperty("shots.$it").orNull }.filterValues { it != null }
@@ -157,6 +159,7 @@ tasks.withType<Test>().configureEach {
     if (shots) {
         filter {
             when {
+                shotCost -> includeTestsMatching("com.vesper.tv.shots.PaneCost")
                 "screen" in shotOptions -> includeTestsMatching("com.vesper.tv.shots.Keys")
                 shotScreens != null -> shotScreens.forEach { includeTestsMatching("com.vesper.tv.shots.Suite.$it") }
                 else -> includeTestsMatching("com.vesper.tv.shots.Suite")
