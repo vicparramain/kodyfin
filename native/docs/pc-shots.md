@@ -10,6 +10,7 @@ python native/tools/shots.py ajustes --themes all     # one screen in the eight 
 python native/tools/shots.py inicio serie            # some screens of the suite
 python native/tools/shots.py serie --keys "down down right*3"   # your keys on one screen
 python native/tools/shots.py --list                  # the screens
+python native/tools/shots.py ajustes --cost --keys "down*12 up*12"   # what composing costs, no shots
 ```
 
 The PNGs go to `native/captures/shots/` (git ignores `captures/`), named `<screen>-<shot>-<theme>.png`, and
@@ -20,6 +21,13 @@ Without the script: `cd native && ./gradlew.bat testDebugUnitTest -Pshots` (the 
 `-Pshots.only=inicio,buscarFaro` (some of its tests), `-Pshots.screen=serie "-Pshots.keys=down down"`
 (keys), and `-Pshots.themes`, `.settle`. Without `-Pshots` the tests leave the shots out, so
 `testDebugUnitTest` takes no longer than before.
+
+`--cost` (`-Pshots.cost`, `shots/PaneCost.kt`) takes no shots: it plays the keys on one screen six times (the first two
+warm the JVM) and times Compose's own trace marks, every composable's start and end, frame by frame for 40 frames after
+each key. It prints, for each key, what the key's own frame composed, the worst frame and all of it, then every
+composable's own time (its modifiers and inline layouts included), its time with what it calls, and its calls, per key.
+The PC is about 33 times quicker than the Streamer at this (Ajustes' Reposo: 5.9 ms here, 170 to 190 ms on the TV,
+14 December 2026), but what costs most here costs most there. A worst frame over 0.5 ms here is a stop on the TV.
 
 ### How long it takes
 

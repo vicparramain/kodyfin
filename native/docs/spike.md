@@ -5240,7 +5240,7 @@ shadow, the white focus fills, and every word under 20 px on the household's scr
   credit pill, filter chips, the score box, the hairline, the key hint; poster tiles, the shelves' landscape
   cards (seven between 128 margins) and Continue watching's glass cards (four); the dock's tiles (a glass cap and
   rim, rising with the focus), its rule, its Live TV and All apps tiles and its caption; settings rows, switches
-  (on: a clear colour, Ember's orange for Mono), option chips and theme swatches; `nudge` at a row's ends. Each
+  (on: a clear colour, Mono's own light grey for Mono since 14 December, Ember's orange before), option chips and theme swatches; `nudge` at a row's ends. Each
   piece's face draws from its focus alone, so `shots.py kit` shows them all at rest and focused side by side.
   Vesper Home's MIT notice is in assets/licenses/VesperHome-MIT.txt and Acerca de credits it.
 - **The shared pieces as Vesper Home's** (the user, 12 December: "sigo viendo mucho cristal y botón copiado de
@@ -5603,6 +5603,14 @@ and 9):
   its first and last chip, so their bump (6 dp) and zoom (4 %) were cut. Its window now reaches 10 dp past every side
   (`reachPast`, the pills' rows' own layout, shared), with as much more padding, keep-room and fade inside: the chips
   and the fade stay where they were (PC shots: both ends bump whole).
+- **Tus apps en Inicio** (Todas las apps; the household, the same day: «la fila de apps en el menú de apps, el primer
+  elemento seleccionado tiene un recorte y también en el efecto rebote»): the chips' row left its first chip 4 dp, and
+  focused it grows about 7 dp each side and bumps 6 more. The row now reaches 14 dp past its ends into its card's margin
+  (`reachPast`), with as much more padding and keep-room: the chips stay where they were (PC shots: the first one
+  focused and bumping, whole).
+- **Mono's switches** (the household, the same day: «el switch del tema mono se queda en ember en vez de mono»): a
+  switch on was Ember's orange wherever the theme had no colour, as Vesper Home's; in Mono it is Mono's light grey now,
+  its dark knob telling it from off (`Cinema.switchOn`).
 
 What to see on the TV, in order:
 1. A film's page: the pills in one line, each with its icon and word; Valorar: its menu with 👎 👍 ❤ before the words.
@@ -5614,9 +5622,11 @@ What to see on the TV, in order:
    perdido?); Left on Pausa: it bumps; Right to the last pill, then Right again: it bumps.
 6. Ajustes › Inicio › Menos animaciones on: Left on the rail stops without the bump. Then off again.
 7. A series' page: Down to the seasons; Left on the first and Right on the last: each bumps whole, its ring uncut.
+8. Inicio's Apps (Todas las apps): Up to Tus apps en Inicio; the first chip focused, whole, and Left: it bumps whole.
+9. In Mono: Ajustes › Pantalla y aspecto's card and Ajustes › Inicio's rows: the switches on in Mono's light grey.
 
 
-## Lighter frames: what the GPU drew for nothing (14 December 2026: built, not yet seen on the TV)
+## Lighter frames: what the GPU drew for nothing (14 December 2026: on the TV, measured)
 
 The household felt every screen's appearance and effect as heavy («no se sienten smooth sino pesados»). Measured on the
 TV with HWUI's frame stats (60 Hz, 16.7 ms a frame) on the build of 14 December (de808d2c):
@@ -5640,6 +5650,22 @@ What changed (look.md, rule 13), each with a bench switch (`Tuning`) that brings
 - **A sheet's dim** (`dimfilter`): the artwork under Ajustes, Mi lista, a grid, Juegos, En directo darkened by its own
   colour filter, one layer where it was two (Buscar's and a person's, with no dim, drew a clear layer for nothing).
 - **The carousel's dot** fills a pixel a step (about 375 ms, 625 in the evening) rather than ten times a second.
+- **Ajustes' glass** (`stillglass`): drawn once, in a layer of its own, as the sheet opens, then only laid down (its frost
+  where the sheet stands whole, `glass(whole = true)`), so neither the sheet's growth nor what moves on it draws it
+  again. Off, it is drawn live in every frame, as before.
+- **Inicio's dots** (`dotlayer`): in a layer of their own, so the dot's step draws the dots alone.
+- More switches, to tell what Ajustes costs: `artunder`, `sheetglass`, `railfade` and `pane` off leave that part out.
+  They change live, with no restart: `adb shell content call --uri content://com.vesper.tv.dev --method tuning --arg
+  stillglass,pane` (or `none`), taken by the next screen composed.
+
+Measured on the TV (c43722b3, 14 December 2026, HWUI's raw frame stats, the render thread's work told from the GPU's):
+- The 12:14 install (the first five above): Inicio's overdraw went from five draws a pixel to two, but the GPU's time a
+  frame barely moved: the PowerVR skips what an opaque draw covers, so those draws had cost little.
+- The still glass halves Ajustes' moves: a step along the rail 47 ms a frame before, 26 now (the GPU's part after the
+  frame is handed over, 21.5 ms before, 8.7 now). The dots' layer: Inicio at rest 18 ms a frame before, 15 now.
+- What is left in Ajustes: the artwork under the sheet about 5 ms of GPU a frame, the pane's draws about 11 ms of the
+  render thread's; and, the real stop, composing each pane: 100 to 200 ms of the main thread at the opening and at each
+  section (Ajustes composed ahead, below).
 
 What to see on the TV, in order:
 1. Inicio, nothing pressed: the dot fills smoothly; nothing else changes.
@@ -5648,6 +5674,41 @@ What to see on the TV, in order:
    inicio --es off sheen`), then the moves above measured with `dumpsys gfxinfo com.vesper.tv framestats`: frames a
    second and GPU per frame for each switch, against all the old ways together (`--es off
    bare,groundless,sheen,pagefade,dimfilter`).
+
+## Ajustes composed ahead (14 December 2026: built, not yet seen on the TV)
+
+Measured on the TV (c43722b3; HWUI's frame stats, atrace): each move along Ajustes' rail, and its opening, stopped the
+main thread for 100 to 200 ms while the section's pane was composed (Reposo about 170 ms: 168 ms of a 205 ms frame in
+Compose's recompose, the CPU at its 2 GHz all along). A full compile of the app (`cmd package compile -m speed`) changed
+nothing: it is what composing costs on the Streamer. On the PC (`shots.py ajustes --cost`, below) the same moves cost a
+33rd of that: a third of it the whole rail and sheet composed again at each key, the rest the pane, Inicio's the
+heaviest (about 450 ms on the TV).
+
+What changed (look.md, rule 13):
+- **The rail** composes again only the two rows a move changes (`RailSection` reads the focused section itself); the
+  sheet around it, nothing.
+- **The pane composed ahead** (`AheadHost`, ui/look/Ahead.kt): the section the focus rests on is composed in what each
+  frame leaves free once it is drawn, measured in a frame of its own, then shown with its name in one frame, as one
+  piece, as before. A section the focus leaves before it is whole is dropped; Right or OK on it finishes it at once and
+  goes in.
+- **Pieces it can pause between**: Inicio's rows are a composable each (`HomeRowSetting`, so Mover composes again only
+  the rows it moves); Android's pages this TV answers are read as Ajustes opens, off the main thread
+  (`prefetchAndroidPages`), as Mis servicios', Aplicaciones' and Juegos' already were; Reposo's confirmations are put
+  together only on OK.
+- **The bench**: `python native/tools/shots.py ajustes --cost --keys "down*12 up*12"` (pc-shots.md).
+
+On the PC, after each key along the rail: its own frame composed 3 to 14 ms before, 0.3 to 0.5 now; the worst frame
+0.5 to 2.8 ms, as the panes come a piece at a time.
+
+What to see on the TV, in order:
+1. Ajustes, then Down and Up along the rail, a key at a time and held: the ring moves without stops, and each section's
+   pane comes whole, with its name, a moment after the focus rests on it.
+2. Right on a section just reached: in, to its first row, as before.
+3. Inicio's section: its rows with their switches, and Mover (Up and Down carry the row, OK leaves it, Back puts it
+   back), as before.
+4. Ajustes de Android: its pages, as before.
+5. The bench (`tvajustes.py` in the session's scratch, or by hand): `dumpsys gfxinfo com.vesper.tv framestats` over
+   the moves, no frame of the main thread over about 30 ms.
 
 ## Limits worth knowing
 

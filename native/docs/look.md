@@ -261,5 +261,13 @@ to 80: 12 to 30 frames a second, which the household felt as heavy. So:
 - A dim over a picture is the picture's own colour filter (`ArtUnder`), never a black layer over it.
 - Nothing draws the screen again at rest more often than what it shows changes: the carousel's dot fills a pixel a
   step.
+- A layer of its own for what stays still while something on it moves (Ajustes' glass, Inicio's dots): drawn once,
+  then only laid down.
+- Composing costs too, on the main thread: the Streamer composes about 33 times slower than this PC (Ajustes' panes took
+  100 to 450 ms, 14 December 2026). A key composes again only what it changes (a rail's two rows, never the rail and its
+  sheet: a piece reads the state it shows itself). What is too large for a frame is composed ahead, a piece at a time, in
+  what the frames leave free (`AheadHost`), and shown whole when it is; nothing that waits on the device (Android's
+  package manager, files) is read while composing. A piece it can pause between is a composable of its own: a list's
+  rows each one.
 - To tell what a frame costs, the bench's switches (`Tuning`) leave a part out or bring the old way back, and the TV
-  measures it (`dumpsys gfxinfo framestats`).
+  measures it (`dumpsys gfxinfo framestats`); what composing costs, `shots.py --cost` on the PC, piece by piece.
