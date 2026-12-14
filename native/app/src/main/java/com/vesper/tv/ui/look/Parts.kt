@@ -41,6 +41,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,6 +60,15 @@ import androidx.compose.ui.zIndex
 import androidx.tv.material3.Text
 import com.vesper.tv.Tuning
 import androidx.compose.runtime.compositionLocalOf
+
+/**
+ * How a page or a dialog fades as a whole: its alpha on each of its own draws (ModulateAlpha), never a full-screen buffer
+ * that the page is drawn into and then copied out of, each frame of its fade, over the screen under it (MainActivity's
+ * PageHost, a page's words, a dialog's dim: the TV, 14 December 2026). Where its pieces overlap, the lower shows through a
+ * little more halfway through the fade. The bench's "pagefade" off brings the buffer back, to measure.
+ */
+val pageFade: CompositingStrategy
+    get() = if (Tuning.on("pagefade")) CompositingStrategy.ModulateAlpha else CompositingStrategy.Auto
 
 /** How far a piece has taken the focus, 0 to 1: Vesper Home's move ([cinemaFocus], 160 ms, decelerating). */
 @Composable
@@ -177,6 +191,31 @@ fun DrawScope.glass(look: Look, radius: Float, tint: Color = look.glassTint,
     panel(radius, unblurred(tint), pane)
 }
 
+/**
+ * [picture] stretched over whatever the brush fills: a gradient baked into a column of pixels ([Baked.glassSheen]) drawn as
+ * a picture, which the TV's GPU copies for almost nothing where a gradient's shader costs it dearly. Its shader is made
+ * once a size: keep one brush to a piece ([sheenBrush]).
+ */
+class StretchBrush(private val picture: ImageBitmap) : ShaderBrush() {
+    override fun createShader(size: Size): Shader = ImageShader(picture).also { shader ->
+        shader.setLocalMatrix(android.graphics.Matrix().apply {
+            setScale(size.width / picture.width, size.height / picture.height)
+        })
+    }
+}
+
+/**
+ * The sheen down a pane of [pane]'s glass ([glassFinish]): baked and stretched ([StretchBrush]), or drawn live with the
+ * bench's "sheen" off, to measure what it costs.
+ */
+fun sheenBrush(pane: Pane): Brush = sheenBrush(pane.finish)
+
+/** [sheenBrush] for a finish of [strength] (Vesper Home's glass's: 1, .58 or .35). */
+fun sheenBrush(strength: Float): Brush =
+    if (Tuning.on("sheen")) StretchBrush(Baked.glassSheen(strength))
+    else Brush.verticalGradient(0f to white(.17f * strength), .22f to white(.04f * strength), .48f to Color.Transparent,
+        .84f to white(.02f * strength), 1f to white(.07f * strength))
+
 /** Glass.Panel's tint where its blur is missing: U.mix(tint, 0xE0101216, 0.6). */
 internal fun unblurred(tint: Color): Color = lerp(tint, UNBLURRED, .6f)
 
@@ -187,17 +226,19 @@ private val UNBLURRED = Color(0xE0101216)
  * hairline at its edge if it has one, and inside it the rim, a refractive hairline lit from the top left that fades
  * along the diagonal. [Pane.finish] scales both, as the blur it shows does in Vesper Home.
  */
-internal fun DrawScope.panel(radius: Float, tint: Color, pane: Pane) {
+internal fun DrawScope.panel(radius: Float, tint: Color, pane: Pane, sheen: Brush? = null) {
     drawRoundRect(tint, cornerRadius = CornerRadius(radius))
-    glassFinish(radius, pane)
+    glassFinish(radius, pane, sheen)
 }
 
-/** [panel]'s finish alone, over a fill of a piece's own (the player's tints over the video, the wizard's code's tiles). */
-fun DrawScope.glassFinish(radius: Float, pane: Pane = Pane.SHEET) {
+/**
+ * [panel]'s finish alone, over a fill of a piece's own (the player's tints over the video, the wizard's code's tiles).
+ * [sheen]: the piece's own [sheenBrush], kept as it draws again; else one is made for this draw.
+ */
+fun DrawScope.glassFinish(radius: Float, pane: Pane = Pane.SHEET, sheen: Brush? = null) {
     val corner = CornerRadius(radius)
     val s = pane.finish
-    drawRoundRect(Brush.verticalGradient(0f to white(.17f * s), .22f to white(.04f * s), .48f to Color.Transparent,
-        .84f to white(.02f * s), 1f to white(.07f * s)), cornerRadius = corner)
+    drawRoundRect(sheen ?: sheenBrush(pane), cornerRadius = corner)
     val line = maxOf(1f, 1.425f.dp.toPx())
     var inset = 0f
     if (pane.edge.alpha > 0f) {
@@ -239,6 +280,22 @@ fun DrawScope.innerRing(color: Color, radius: Float, line: Float = 1.dp.toPx()) 
  * focus with a move, which lets the screen's restorers note where it was ([coverable] keeps it out).
  */
 val LocalCovered = compositionLocalOf { false }
+
+/**
+ * Whether a screen's artwork covers every pixel now (HeroBackdrop's pictures, whole and opaque): the ground under it need
+ * not be drawn then, a full-screen fill less for the GPU each frame (Inicio's: the TV, 14 December 2026). Read where the
+ * ground draws ([covers]), so it follows the artwork's fades frame for frame. The bench's "groundless" off draws it always.
+ */
+@androidx.compose.runtime.Stable
+class ArtCover {
+    internal var whole: (() -> Boolean)? by mutableStateOf(null)
+
+    /** True while a picture covers the whole screen. */
+    fun covers(): Boolean = Tuning.on("groundless") && whole?.invoke() == true
+}
+
+/** The [ArtCover] of the screen being composed (Inicio's), null where none asks. */
+val LocalArtCover = androidx.compose.runtime.staticCompositionLocalOf<ArtCover?> { null }
 
 /**
  * A layer that something may cover: while [covered], focus never enters it, neither from a key's search

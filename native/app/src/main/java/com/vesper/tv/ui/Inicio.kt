@@ -185,6 +185,8 @@ import coil3.size.Scale
 import coil3.request.CachePolicy
 import coil3.request.allowHardware
 import com.vesper.tv.ui.look.LocalCovered
+import com.vesper.tv.ui.look.ArtCover
+import com.vesper.tv.ui.look.LocalArtCover
 import androidx.compose.ui.draw.drawWithContent
 import com.vesper.tv.ui.look.innerRing
 import com.vesper.tv.tmdb.TmdbRef
@@ -274,6 +276,8 @@ private const val FRESH_AFTER_MS = 1500L
 private const val CAROUSEL_MS = 12_000L
 /** How often the pick's dot fills on: ten times a second redraws it alone, a third of a pixel a step. */
 private const val SPOT_RUN_TICK_MS = 100L
+/** The picked dot's fill in board pixels (SpotDots: 10 and 22 more as it is picked): one a step of its run. */
+private const val SPOT_RUN_STEPS = 32L
 
 // The column's items, in board pixels (docs/redesign: Main, InicioSeguir, InicioTop10)
 /**
@@ -479,9 +483,14 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
         launch { Seen.refresh(server, force = refresh > 0) }
         Freshness.refresh(server, force = refresh > 0)
     }
-    Box(Modifier.fillMaxSize().background(look.ground)) {
+    // Inicio's ground, where nothing covers it: under a page or the player (Inicio drawing nothing then, the ground is what
+    // lies under them), or while no picture of the spotlight covers the whole screen (ArtCover)
+    val covered = LocalCovered.current
+    val art = remember { ArtCover() }
+    Box(Modifier.fillMaxSize().drawBehind { if (covered || !art.covers()) drawRect(look.ground) }) {
         // A first load past the start's (a bench's new start): the loading mark in the screen's middle, under Inicio as it comes
         com.vesper.tv.ui.look.LoadingMark(load == Load.Loading && !firstCover, Modifier.fillMaxSize())
+        CompositionLocalProvider(LocalArtCover provides art) {
         when (val state = load) {
             Load.Loading -> Unit
             Load.NotConfigured -> InicioWithoutJellyfin(focusStart, onPlace)
@@ -493,6 +502,7 @@ fun InicioScreen(focusStart: FocusRequester, refresh: Int, home: Int = 0, onPlay
                     network.online -> Alone.NO_JELLYFIN
                     else -> Alone.NO_NETWORK
                 })
+        }
         }
         // Vesper's cover over the first listing of its start, Android's splash's twin (EntryCover)
         if (firstCover) EntryCover(waiting = load == Load.Loading, online = network.online)
@@ -956,12 +966,16 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
         if (!autoAdvance) spotRun = 1f
         if (covered || !top || !autoAdvance || menuShown || moving != null) return@LaunchedEffect
         val wait = Evening.spotMs(CAROUSEL_MS, evening)
+        // A pixel of the dot's fill a step, never more often than SPOT_RUN_TICK_MS: each step draws the whole screen again
+        // (about 10 ms of the TV's GPU), and ten a second kept it busy at rest, most of them moving nothing (the TV, 14
+        // December 2026)
+        val tick = maxOf(SPOT_RUN_TICK_MS, wait / SPOT_RUN_STEPS)
         val from = SystemClock.uptimeMillis()
         while (true) {
             val run = (SystemClock.uptimeMillis() - from).toFloat() / wait
             if (run >= 1f) break
             spotRun = if (Motion.less) 1f else run
-            delay(SPOT_RUN_TICK_MS)
+            delay(minOf(tick, (wait - (SystemClock.uptimeMillis() - from)).coerceAtLeast(1L)))
         }
         pick = (pick + 1) % picks.size
     }
@@ -2346,6 +2360,19 @@ fun HeroBackdrop(url: String?, standIn: String? = null, tone: ColorFilter? = nul
         layer === over -> layer.alpha * fade.value
         layer === under -> layer.alpha * if (over?.wash != false) 1f - fade.value else 1f
         else -> 0f
+    }
+    // Whether a picture covers the whole screen now: one of the title's own, whole (never a wash, drawn at half over the
+    // ground), the last one under the next as it fades in, or the next alone once in. The screen's ground goes under it
+    // (ArtCover: Inicio's)
+    val cover = LocalArtCover.current
+    DisposableEffect(cover) {
+        val whole = {
+            val below = under
+            val above = over
+            below != null && !below.wash && alphaOf(below) >= 1f || above != null && !above.wash && alphaOf(above) >= 1f
+        }
+        cover?.whole = whole
+        onDispose { if (cover?.whole === whole) cover.whole = null }
     }
     Box(Modifier.fillMaxSize()) {
         under?.let { layer ->

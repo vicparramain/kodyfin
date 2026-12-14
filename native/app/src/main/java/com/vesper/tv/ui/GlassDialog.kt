@@ -52,6 +52,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vesper.tv.ui.look.pageFade
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.innerRing
 import com.vesper.tv.ui.look.cinemaGlass
@@ -199,8 +200,14 @@ internal fun rememberDialogShow(): DialogShow {
     return show
 }
 
-/** The page under a dialog, darkened (GlassMenu's scrim), the dialog's card with it, as [show] has it. */
-internal fun Modifier.dialogScrim(show: DialogShow): Modifier = graphicsLayer { alpha = show.shown.value }.background(MenuDim)
+/**
+ * The page under a dialog, darkened (GlassMenu's scrim), the dialog's card with it, as [show] has it: the fade on their own
+ * draws, never a full-screen buffer ([pageFade]).
+ */
+internal fun Modifier.dialogScrim(show: DialogShow): Modifier = graphicsLayer {
+    alpha = show.shown.value
+    compositingStrategy = pageFade
+}.background(MenuDim)
 
 /** A dialog's card (GlassMenu's): [wide] when it says more, growing from [Motion.SHEET_FROM] as [show] comes. */
 internal fun Modifier.dialogCard(show: DialogShow, wide: Boolean): Modifier = width(if (wide) 820.dp else 680.dp)

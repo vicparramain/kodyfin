@@ -42,6 +42,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -231,8 +232,9 @@ private class PanelFinish(size: Size, radius: Float, blur: Int, private val edge
         else -> 1f
     }
     private val corner = CornerRadius(radius)
-    private val sheen = Brush.verticalGradient(0f to white(.17f * strength), .22f to white(.04f * strength),
-        .48f to Color.Transparent, .84f to white(.02f * strength), 1f to white(.07f * strength), startY = 0f, endY = size.height)
+    // Baked and stretched (Baked.glassSheen): a live gradient over the dock and each of its tiles every frame cost the TV's
+    // GPU dearly (14 December 2026)
+    private val sheen = sheenBrush(strength)
     private val inset = if (edge.alpha > 0f) line * 1.5f else line / 2
     private val rim = Brush.linearGradient(
         0f to white(if (strength < .45f) .36f else if (strength < 1f) .46f else .58f),
@@ -571,9 +573,15 @@ fun allAppsGlow(accent: Color): ImageBitmap = HomeBaked.of("apps-glow-${accent.t
     Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { setPixels(pixels, 0, w, 0, 0, w, h) }
 }
 
-/** A baked layer over the whole screen, [alpha] of it. */
+/**
+ * A baked layer over the whole screen, [alpha] of it: the alpha on the picture's own draw (one picture, so the same), never
+ * a full-screen buffer of its own while it fades (Inicio's scrim as the shelves open).
+ */
 @Composable
 fun ScreenLayer(picture: ImageBitmap, alpha: () -> Float = { 1f }) {
     Image(picture, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize()
-        .graphicsLayer { this.alpha = alpha() })
+        .graphicsLayer {
+            this.alpha = alpha()
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        })
 }

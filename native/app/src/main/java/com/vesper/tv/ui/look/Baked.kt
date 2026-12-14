@@ -382,6 +382,26 @@ object Baked {
 
     private const val WASH_BLUR = 2
 
+    /**
+     * Glass.Panel's sheen down a pane ([glassFinish], [homeGlass]): light at its top, gone by its middle, a little again at
+     * its foot, as strong as [strength] (the pane's finish), a column of pixels stretched over the pane as it draws
+     * ([StretchBrush]), dithered. Live, its five stops were a gradient shader over every pixel of glass each frame: Ajustes'
+     * sheet, most of the screen, and Inicio's dock and its tiles (the TV, 14 December 2026).
+     */
+    fun glassSheen(strength: Float): ImageBitmap = cached("glass-sheen-$strength") {
+        fun white(alpha: Float) = Color.White.copy(alpha = (alpha * strength).coerceIn(0f, 1f)).toArgb()
+        val bitmap = Bitmap.createBitmap(1, SHEEN_H, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.DITHER_FLAG)
+        paint.shader = LinearGradient(0f, 0f, 0f, SHEEN_H.toFloat(),
+            intArrayOf(white(.17f), white(.04f), 0x00FFFFFF, white(.02f), white(.07f)),
+            floatArrayOf(0f, .22f, .48f, .84f, 1f), Shader.TileMode.CLAMP)
+        Canvas(bitmap).drawRect(0f, 0f, 1f, SHEEN_H.toFloat(), paint)
+        bitmap
+    }
+
+    /** The baked sheen's pixels down a pane: enough for a sheet's whole height to read as smooth. */
+    private const val SHEEN_H = 256
+
     /** The dark under a card's logo and bar: its bottom 62 %, from 78 % to nothing (docs/redesign: .shade). */
     fun shade(shape: CardShape, scale: Float): ImageBitmap = cached("shade-${shape.name}-$scale") {
         val height = size(shape.h * .62f, scale)

@@ -28,6 +28,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
+import com.vesper.tv.ui.look.pageFade
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.withFrameNanos
@@ -311,6 +313,15 @@ class MainActivity : ComponentActivity(), BenchHost {
             }
         }
         setContent {
+            // The window's own ground (the theme's, for Android's starting window) lay under Compose's, which covers every
+            // pixel (Inicio's ground, or its artwork whole; Inicio's ground under whatever covers it): a full-screen fill the
+            // GPU drew each frame for nothing (the TV, 14 December 2026). It goes once Compose has drawn; the bench's "bare"
+            // off keeps it, to measure
+            LaunchedEffect(opening) {
+                withFrameNanos {}
+                withFrameNanos {}
+                window.setBackgroundDrawable(if (Tuning.on("bare")) null else ColorDrawable(getColor(R.color.brand_night)))
+            }
             val frost = remember { Frost() }
             VesperTheme {
                 // The household's theme: Ajustes changes it, and every screen follows at once; the glass's frost
@@ -821,11 +832,15 @@ class MainActivity : ComponentActivity(), BenchHost {
             withFrameNanos {}
             if (entry.focused) runCatching { (pages.lastOrNull()?.focus ?: inicioFocus).requestFocus() }
         }
+        // The fade on the page's own draws, never a full-screen buffer it is drawn into each frame of the fade (pageFade)
         Box(Modifier
             .focusRequester(entry.focus)
             .onFocusChanged { entry.focused = it.hasFocus }
             .then(modifier)
-            .graphicsLayer { alpha = entry.shown.value }) { content() }
+            .graphicsLayer {
+                alpha = entry.shown.value
+                compositingStrategy = pageFade
+            }) { content() }
     }
 
     /** What opens over Inicio: Buscar, Mi lista, Ajustes, one of the rail's grids, a title's page, or someone's. */

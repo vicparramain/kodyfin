@@ -49,6 +49,7 @@ import coil3.size.Scale
 import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.vesper.tv.Tuning
 import kotlin.math.roundToInt
 
 /*
@@ -249,12 +250,14 @@ fun Modifier.glass(radius: Dp = Dp.Unspecified, dense: Boolean = false, pane: Pa
         val look = LocalLook.current
         val frost = LocalFrost.current
         val spot = remember { Spot() }
+        // The sheen baked and kept with the piece: its shader is made once a size, never as it draws (sheenBrush)
+        val sheen = remember(pane) { sheenBrush(pane) }
         onGloballyPositioned { spot.place(it) }
             .drawBehind {
                 val corner = if (radius.isUnspecified) size.height / 2 else radius.toPx()
                 val tint = pane.tint(look)
                 val shown = frost != null && frosted(frost, spot, corner, pane.blur)
-                panel(corner, if (shown) tint else unblurred(tint), pane)
+                panel(corner, if (shown) tint else unblurred(tint), pane, sheen)
             }
     }
 
@@ -319,11 +322,22 @@ fun FrostUnder() {
 
 /**
  * The canvas under a sheet (Ajustes): the last artwork full screen, dimmed by [dim] so the sheet's glass stands out over
- * it, as Vesper Home's Ajustes lies over its home; nothing over the bare ground (a fresh install, before any hero).
+ * it, as Vesper Home's Ajustes lies over its home; nothing over the bare ground (a fresh install, before any hero). The dim
+ * is the picture's own colour filter (black at [dim] over a whole picture is the picture at 1 − [dim]): one full-screen
+ * layer where a black one over it was two, and none at all where [dim] is nothing (Buscar's, a person's page). The bench's
+ * "dimfilter" off draws the two, to measure.
  */
 @Composable
 fun ArtUnder(dim: Float = .45f) {
     val art = LocalFrost.current?.art ?: return
-    Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-    Spacer(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
+    if (!Tuning.on("dimfilter")) {
+        Image(art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Spacer(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
+        return
+    }
+    val darker = remember(dim) {
+        val keep = (1f - dim).coerceIn(0f, 1f)
+        if (keep >= 1f) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(keep, keep, keep, 1f) })
+    }
+    Image(art, contentDescription = null, contentScale = ContentScale.Crop, colorFilter = darker, modifier = Modifier.fillMaxSize())
 }

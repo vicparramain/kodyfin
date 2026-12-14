@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.Dispatchers
@@ -156,17 +157,26 @@ fun DetailsPageFrame(shade: PageShade?, moved: () -> Int, modifier: Modifier = M
     val look = LocalLook.current
     val opened = remember { Animatable(if (ready) 1f else 0f) }
     LaunchedEffect(ready) { if (ready) opened.animateTo(1f, Motion.fade()) }
+    // Each fade on its pieces' own draws, never a full-screen buffer while it runs: the ground and the top's shade are one
+    // draw each; the words fade as the page's host does (PageHost: the bench's "pagefade" off brings the buffer back)
     Box(modifier.fillMaxSize()) {
         shade?.let { ScreenLayer(it.shade) }
         Spacer(Modifier.fillMaxSize().graphicsLayer {
             alpha = DetailsPage.DEEP * (moved() / DetailsPage.DEEP_AT.dp.toPx()).coerceIn(0f, 1f)
+            compositingStrategy = CompositingStrategy.ModulateAlpha
         }.background(look.ground))
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = opened.value }) { content() }
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            alpha = opened.value
+            compositingStrategy = pageFade
+        }) { content() }
         shade?.let {
             Image(it.top, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier
                 .fillMaxWidth()
                 .height(DetailsPage.PAD_TOP.dp)
-                .graphicsLayer { alpha = (moved() / DetailsPage.PAD_TOP.dp.toPx()).coerceIn(0f, 1f) })
+                .graphicsLayer {
+                    alpha = (moved() / DetailsPage.PAD_TOP.dp.toPx()).coerceIn(0f, 1f)
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                })
         }
     }
 }
