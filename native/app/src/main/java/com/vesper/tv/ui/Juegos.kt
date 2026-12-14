@@ -116,7 +116,6 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.MarkSize
 import com.vesper.tv.ui.look.Motion
-import com.vesper.tv.ui.look.RoundAction
 import com.vesper.tv.ui.look.RowHeading
 import com.vesper.tv.ui.look.ScreenLayer
 import com.vesper.tv.ui.look.Type
@@ -682,10 +681,10 @@ internal fun JuegosContent(data: JuegosData, starting: String?, problem: Pair<St
                             modifier = Modifier.button(HeroButton.SAVES))
                     }
                     if (hasSave) {
-                        RoundAction(stringResource(R.string.games_from_start), Icons.restart,
+                        ActionPill(stringResource(R.string.games_from_start), Icons.restart,
                             onClick = { onStart(GameStart(subject, StartFrom.Beginning)) }, modifier = Modifier.button(HeroButton.RESTART))
                     }
-                    RoundAction(stringResource(R.string.games_delete), Icons.trash, onClick = { askDelete(subject) },
+                    ActionPill(stringResource(R.string.games_delete), Icons.trash, onClick = { askDelete(subject) },
                         modifier = Modifier.button(HeroButton.DELETE))
                     // Vesper's loading mark while the game is prepared (its core on its way), past its first 400 ms
                     LoadingMark(starting == subject.key, size = MarkSize.SMALL)

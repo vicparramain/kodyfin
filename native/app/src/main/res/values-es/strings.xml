@@ -268,6 +268,7 @@
     <string name="player_segment_credits">Créditos</string>
     <string name="player_next_in">Siguiente episodio en %1$d s</string>
     <string name="player_next_episode">Siguiente episodio</string>
+    <string name="player_pause">Pausa</string>
     <string name="player_watch_now">Ver ahora</string>
     <string name="player_watch_credits">Ver créditos</string>
     <string name="player_credits_of">Créditos de %1$s</string>

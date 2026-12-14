@@ -1148,9 +1148,9 @@ internal fun InicioContent(data: InicioData, apps: List<AppTile>, focusStart: Fo
         }
         // The menu's host reads its lines' words alone: a line's choice only tags it
         menus.show(CardMenu(context.getString(R.string.sleep_title), said, listOf(
-            MenuItem(Choice.OPEN_APP, context.getString(R.string.sleep_add, 15)) { later(15) },
-            MenuItem(Choice.OPEN_APP, context.getString(R.string.sleep_add, 30)) { later(30) },
-            MenuItem(Choice.OPEN_APP, context.getString(R.string.sleep_cancel)) { setSleep(null) },
+            MenuItem(Choice.OPEN_APP, context.getString(R.string.sleep_add, 15), icon = Icons.clock) { later(15) },
+            MenuItem(Choice.OPEN_APP, context.getString(R.string.sleep_add, 30), icon = Icons.clock) { later(30) },
+            MenuItem(Choice.OPEN_APP, context.getString(R.string.sleep_cancel), icon = Icons.close) { setSleep(null) },
         ), focusBack = {
             if (!runCatching { sleepFocus.requestFocus() }.getOrDefault(false)) runCatching { topButtons[0].requestFocus() }
         }))

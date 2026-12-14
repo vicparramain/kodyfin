@@ -263,6 +263,7 @@
     <string name="player_segment_intro">Intro</string>
     <string name="player_segment_credits">Credits</string>
     <string name="player_next_in">Next episode in %1$d s</string>
+    <string name="player_pause">Pause</string>
     <string name="player_next_episode">Next episode</string>
     <string name="player_watch_now">Watch now</string>
     <string name="player_watch_credits">Watch credits</string>

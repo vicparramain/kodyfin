@@ -70,20 +70,26 @@ import com.vesper.tv.ui.look.cinemaFocus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.vesper.tv.ui.look.bumps
 
 /** A choice's height (GlassMenu.optionRow: 12.5 dp words, 10 dp above and below), the gap between, and the most shown. */
 private const val CHOICE_H = 70
 private const val CHOICE_GAP = 14
 private const val CHOICES_SHOWN = 7
+/** An action's icon before its words, as an action pill's (look.md 5). */
+private const val CHOICE_ICON = 28
 
 /** The widest a choice's quiet word at its right runs (a city's region and country): its name keeps the rest. */
 private const val HINT_MAX = 280
 
 /**
  * A choice of [GlassDialog]: its words, checked while it is the one in use, and a quiet word at its right; [danger], what
- * cannot be undone, in red (GlassMenu's DANGER: Cancelar then comes first and takes the focus, look.md 8).
+ * cannot be undone, in red (GlassMenu's DANGER: Cancelar then comes first and takes the focus, look.md 8). An action
+ * (a card's menu, Valorar) says what it does with an [icon] before its words, as the page's buttons do (look.md 5).
  */
-internal class DialogChoice(val label: String, val checked: Boolean = false, val hint: String? = null, val danger: Boolean = false)
+internal class DialogChoice(val label: String, val checked: Boolean = false, val hint: String? = null, val danger: Boolean = false,
+                            val icon: ImageVector? = null)
 
 /**
  * The glass dialog, Vesper Home's menu (GlassMenu): the page darkened behind it, a dark glass card in the middle of the
@@ -244,6 +250,7 @@ internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> 
     Row(modifier
         .fillMaxWidth()
         .height(CHOICE_H.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
@@ -260,6 +267,10 @@ internal fun ChoiceRow(choice: DialogChoice, modifier: Modifier, onClick: () -> 
         }
         .padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
         val ink = if (choice.danger) DANGER else lerp(Look.Dark.body, Look.Dark.text, lift.value)
+        choice.icon?.let { icon ->
+            Image(rememberVectorPainter(icon), contentDescription = null, colorFilter = ColorFilter.tint(ink),
+                modifier = Modifier.padding(end = 20.dp).size(CHOICE_ICON.dp))
+        }
         BasicText(choice.label, style = manrope(25, if (choice.danger) 700 else 600, ink), maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f))
         choice.hint?.let {

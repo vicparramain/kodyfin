@@ -323,12 +323,12 @@ private object CardPictures {
 /** A piece's scale with the focus: Vesper Home's [by], none with Menos animaciones. */
 private fun zoom(by: Float, p: Float) = 1f + Motion.zoom(by) * p
 
-/** OK on a piece, and its long press when it has one; [onFocus] hears the focus come and go (the kit's own). */
+/** OK on a piece, and its long press when it has one; [onFocus] hears the focus come and go (the kit's own); it bumps at an edge. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Modifier.press(onClick: () -> Unit, onLongClick: (() -> Unit)?, onFocus: (Boolean) -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
-    return onFocusChanged { onFocus(it.isFocused) }.then(
+    return bumps().onFocusChanged { onFocus(it.isFocused) }.then(
         if (onLongClick == null) Modifier.clickable(source, null, onClick = onClick)
         else Modifier.combinedClickable(source, null, onLongClick = onLongClick, onClick = onClick),
     )
@@ -355,10 +355,11 @@ fun BoxScope.PillNote(text: String, p: () -> Float) {
 private val NOTE_STYLE = manrope(20, 600, Look.Dark.text).copy(shadow = Cinema.shadow)
 
 /**
- * A sheet's round action (the ficha's Desde el principio, watched mark, Valorar, Elegir versión, Plan de maratón,
- * Avísame): its [icon] on the action pills' glass, as high as they are, lighter while [on] (a mark given); focused, the
- * focus glass, 6 % larger, and its [label] under it, as a pill's note shows, taking no room. A row's [first] action, at
- * the screen's margin, never starts its label left of itself: centred, «Reproducir» ran 16 px past the margin.
+ * A music control (Sonando's previous, play, next, stop and Me gusta; a pódcast's and a radio's): its [icon] on the action
+ * pills' glass, as high as they are, lighter while [on]; focused, the focus glass, 6 % larger, and its [label] under it,
+ * as a pill's note shows, taking no room. Only the music's controls are round with their word on focus, as a player's
+ * are everywhere: every other button is an [ActionPill], its icon and its word (look.md §5, 14 December 2026). A row's
+ * [first] action, at the screen's margin, never starts its label left of itself.
  */
 @Composable
 fun RoundAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, on: Boolean = false,

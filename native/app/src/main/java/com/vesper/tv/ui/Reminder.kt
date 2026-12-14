@@ -85,6 +85,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.model.serializer.toUUID
+import com.vesper.tv.ui.look.edgeBumps
 
 // The notice's card, in board pixels: a card of glass at the screen's bottom right, 128 from its right edge as every
 // page's side, as tall as its words and Vesper Home's pills need
@@ -140,12 +141,15 @@ internal fun ReminderHost(onVideo: Boolean, watching: () -> String?, onWatch: (R
         Popup(properties = PopupProperties(focusable = true, dismissOnBackPress = false, dismissOnClickOutside = false,
             clippingEnabled = false), onDismissRequest = { Reminders.dismissed(notice) }) {
             Board {
-                ReminderCard(notice, onVideo,
-                    onWatch = {
-                        Reminders.dismissed(notice)
-                        onWatch(notice)
-                    },
-                    onLater = { Reminders.dismissed(notice) })
+                // Its own window: its own root bumps at the pills' ends (ui/look/Bump.kt)
+                Box(Modifier.edgeBumps()) {
+                    ReminderCard(notice, onVideo,
+                        onWatch = {
+                            Reminders.dismissed(notice)
+                            onWatch(notice)
+                        },
+                        onLater = { Reminders.dismissed(notice) })
+                }
             }
         }
     }
@@ -249,7 +253,7 @@ internal fun ReminderCard(reminder: Reminder, onVideo: Boolean, onWatch: () -> U
                 val later = stringResource(R.string.reminder_later)
                 ActionPill(watch, Icons.play, onClick = { leave(onWatch) },
                     modifier = Modifier.focusRequester(first).focusProperties { left = FocusRequester.Cancel }, primary = true)
-                ActionPill(later, null, onClick = { leave(onLater) }, modifier = Modifier.focusProperties { right = FocusRequester.Cancel })
+                ActionPill(later, Icons.close, onClick = { leave(onLater) }, modifier = Modifier.focusProperties { right = FocusRequester.Cancel })
             }
         }
     }

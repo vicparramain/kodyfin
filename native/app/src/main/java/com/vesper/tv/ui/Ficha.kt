@@ -152,7 +152,6 @@ import com.vesper.tv.ui.look.glideTo
 import com.vesper.tv.ui.look.peekUnder
 import com.vesper.tv.ui.look.rememberKeepRoom
 import com.vesper.tv.ui.look.rememberPageShade
-import com.vesper.tv.ui.look.RoundAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
@@ -166,13 +165,16 @@ import java.util.UUID
 import kotlin.math.roundToInt
 import com.vesper.tv.ui.look.CardBar
 import com.vesper.tv.ui.look.fadingEdges
+import com.vesper.tv.ui.look.PillsRow
 
 // A title's page the whole screen (DetailsPage; Vesper Home's details card until 13 December 2026), in board pixels
 /** The plot's lines: Inicio's spotlight's words' width (Home.TEXT_W), read in one sweep from the sofa, within the shade. */
 private const val INFO_W = DetailsPage.WORDS_END - DetailsPage.PAD_X
+/** Under the pills, inside their row's fade: a focused pill's note (Seguir con's episode, Ponme al día's promise, PillNote). */
+private const val NOTE_ROOM = 48
 /**
- * The divider's margin over it, under the pills: clear of a round pill's name, which shows 12 under it with the focus
- * (RoundAction), so Reparto follows the pills at once whatever the plot's length (the household, 13 December 2026: «mucho
+ * The divider's margin over it, under the pills: clear of a pill's note, which shows 12 under it with the focus
+ * (NotedActionPill: Ponme al día's reach, the next episode's), so Reparto follows the pills at once whatever the plot's length (the household, 13 December 2026: «mucho
  * espacio muerto hasta que sale el reparto», when the rows sat at the screen's foot).
  */
 private const val DIVIDER_TOP = 52
@@ -421,7 +423,9 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
         val choices = marks.rateChoices()
         menus.show(CardMenu(eyebrowOf(context, title), context.getString(R.string.mark_rate),
             choices.map { choice ->
-                MenuItem(Choice.PAGE, choice.label, if (choice.on) context.getString(R.string.rate_yours) else null) { choice.pick() }
+                MenuItem(Choice.PAGE, choice.label, if (choice.on) context.getString(R.string.rate_yours) else null, icon = choice.icon) {
+                    choice.pick()
+                }
             },
             focusBack = { runCatching { focus.rate.requestFocus() } },
             focusAt = choices.indexOfFirst { it.on }.takeIf { it >= 0 } ?: 1))
@@ -431,7 +435,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
     fun openSeen() {
         val choices = marks.seenChoices(shownSeason)
         menus.show(CardMenu(eyebrowOf(context, title), headingOf(context, title),
-            choices.map { choice -> MenuItem(Choice.MARK_WATCHED, choice.label) { choice.pick() } },
+            choices.map { choice -> MenuItem(Choice.MARK_WATCHED, choice.label, icon = choice.icon) { choice.pick() } },
             focusBack = { runCatching { focus.seen.requestFocus() } }))
     }
 
@@ -587,10 +591,10 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                 if (!series && resumable) title.progress?.let { progress ->
                                     Begun(progress, title.remainingMinutes, ficha?.lastPlayed, Modifier.padding(top = 18.dp))
                                 }
-                                // The pills in view, none behind a Más (look.md): playing, Ponme al día, Mi lista, the round
-                                // ones, and Ver tráiler at the end once found, so nothing before it moves as it comes
-                                Row(Modifier.padding(top = 26.dp), horizontalArrangement = Arrangement.spacedBy(20.dp),
-                                    verticalAlignment = Alignment.CenterVertically) {
+                                // The pills in view, none behind a Más (look.md): playing, Ponme al día, Mi lista, the marks,
+                                // and Ver tráiler at the end once found, so nothing before it moves as it comes; each with its
+                                // icon and its word, the row moving with the focus where they run past the margin (PillsRow)
+                                PillsRow(bleed = DetailsPage.PAD_X.dp, gap = 20.dp, modifier = Modifier.padding(top = 26.dp), under = NOTE_ROOM.dp) {
                                     Pills(title, ficha, series, resumable, focus, onPlay, onCatchUp, catchUpButton)
                                     if (marks.known) {
                                         PagePart(wordsShown) {
@@ -598,43 +602,43 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                                 onClick = marks::toggleFavourite)
                                         }
                                     }
-                                    // The rest as round pills, with Mi lista as the page's marks come (a service's title has
-                                    // none), so none moves once shown: Desde el principio, the watched mark, Valorar, Elegir
-                                    // versión, Plan de maratón, Avísame
+                                    // The rest with Mi lista as the page's marks come (a service's title has none), so none
+                                    // moves once shown: Desde el principio, the watched mark, Valorar, Elegir versión, Plan de
+                                    // maratón, Avísame
                                     if (marks.known || (ficha != null && start.elsewhere != null)) {
                                         if (!series && resumable) {
                                             PagePart(wordsShown) {
-                                                RoundAction(stringResource(R.string.restart), Icons.restart, onClick = { onPlay(title.id, 0) })
+                                                ActionPill(stringResource(R.string.restart), Icons.restart, onClick = { onPlay(title.id, 0) })
                                             }
                                         }
                                         if (marks.known) {
                                             PagePart(wordsShown) {
                                                 if (series) {
-                                                    RoundAction(stringResource(R.string.mark_watched), Icons.check, onClick = { openSeen() },
+                                                    ActionPill(stringResource(R.string.mark_watched), Icons.check, onClick = { openSeen() },
                                                         on = marks.played, modifier = Modifier.focusRequester(focus.seen))
                                                 } else {
-                                                    RoundAction(stringResource(if (marks.played) R.string.menu_mark_unwatched else R.string.mark_watched),
+                                                    ActionPill(stringResource(if (marks.played) R.string.menu_mark_unwatched else R.string.mark_watched),
                                                         Icons.check, onClick = { marks.togglePlayed() }, on = marks.played,
                                                         modifier = Modifier.focusRequester(focus.seen))
                                                 }
                                             }
                                             PagePart(wordsShown) {
                                                 val given = marks.rating.takeIf { it != Ratings.NONE }
-                                                RoundAction(given?.let { stringResource(RatingIcons.label(it)) } ?: stringResource(R.string.mark_rate),
+                                                ActionPill(given?.let { stringResource(RatingIcons.label(it)) } ?: stringResource(R.string.mark_rate),
                                                     RatingIcons.of(marks.rating), onClick = { openRating() }, on = given != null,
                                                     modifier = Modifier.focusRequester(focus.rate))
                                             }
                                         }
                                         onVersions?.let { versions ->
                                             PagePart(wordsShown) {
-                                                RoundAction(stringResource(R.string.version_choose), Icons.layers, onClick = versions,
+                                                ActionPill(stringResource(R.string.version_choose), Icons.layers, onClick = versions,
                                                     modifier = Modifier.focusRequester(focus.versions))
                                             }
                                         }
                                         // Plan de maratón's dialogs give the focus back here; its reads asked for as the focus comes
                                         marathon?.takeIf { it.shows(ficha) }?.let { page ->
                                             PagePart(wordsShown) {
-                                                RoundAction(stringResource(if (page.plan != null) R.string.marathon_running else R.string.marathon_title),
+                                                ActionPill(stringResource(if (page.plan != null) R.string.marathon_running else R.string.marathon_title),
                                                     Icons.calendar, onClick = { page.open(context, menuScope) }, on = page.plan != null,
                                                     modifier = Modifier.focusRequester(page.button)
                                                         .onFocusChanged { if (it.isFocused) page.ahead(menuScope) })
@@ -642,7 +646,7 @@ internal fun FichaContent(start: Title, ficha: Ficha?, marks: PageMarks, onPlay:
                                         }
                                         coming?.let { next ->
                                             PagePart(wordsShown) {
-                                                RoundAction(stringResource(if (reminded) R.string.live_unremind else R.string.live_remind),
+                                                ActionPill(stringResource(if (reminded) R.string.live_unremind else R.string.live_remind),
                                                     Icons.bell, on = reminded, onClick = {
                                                         if (Reminders.toggleEpisode(context, title.copy(coming = next))) {
                                                             menus.say(context.getString(R.string.reminder_episode_set))

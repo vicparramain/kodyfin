@@ -63,6 +63,7 @@ import com.vesper.tv.ui.look.panel
 import com.vesper.tv.ui.look.rimmed
 import com.vesper.tv.ui.look.fadingEdges
 import com.vesper.tv.ui.look.EDGE_FADE
+import com.vesper.tv.ui.look.bumps
 
 /*
  * Vesper Home's pieces over the playing video (github.com/KC900/vesper-home: Copyright (c) 2026 Horizon Home Kit contributors
@@ -191,6 +192,7 @@ internal fun GlassButton(label: String?, icon: ImageVector?, onClick: () -> Unit
     val ink = lerp(Cinema.text.copy(alpha = .84f), Cinema.text, lift.value)
     Row(modifier
         .height(height.dp)
+        .bumps()
         .onFocusChanged {
             focused = it.isFocused
             onFocused(it.isFocused)
@@ -223,28 +225,6 @@ internal fun GlassButton(label: String?, icon: ImageVector?, onClick: () -> Unit
 /** A pill's icon beside its words, and a round pill's alone (look.md §2: 24 to 28). */
 private const val ICON = 24
 private const val ROUND_ICON = 28
-
-/**
- * A round pill over the video whose [name] shows under it while it has the focus (look.md §5: RoundAction's, the dock's
- * caption), taking no room: the pills after it stay where they are. [modifier] is the pill's own (its focus).
- */
-@Composable
-internal fun RoundButton(name: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier,
-                         iconColor: Color? = null) {
-    var focused by remember { mutableStateOf(false) }
-    val shown by animateFloatAsState(if (focused) 1f else 0f, tween(Cinema.FOCUS_MS), label = "name")
-    Box {
-        GlassButton(null, icon, onClick, modifier, iconColor = iconColor, onFocused = { focused = it })
-        BasicText(name, Modifier
-            .align(Alignment.TopCenter)
-            .layout { measurable, _ ->
-                val words = measurable.measure(Constraints())
-                layout(0, 0) { words.placeRelative(-words.width / 2, (PILL_H + 12).dp.roundToPx()) }
-            }
-            .graphicsLayer { alpha = shown },
-            style = manrope(20, 600, Cinema.text.copy(alpha = .92f)).copy(shadow = Cinema.shadow), maxLines = 1)
-    }
-}
 
 /**
  * An eyebrow over the video (Vesper Home's spotlight: "TRENDING THIS WEEK"): bold capitals tracked .14 in the accent, with

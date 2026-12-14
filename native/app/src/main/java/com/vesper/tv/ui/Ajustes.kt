@@ -101,6 +101,7 @@ import com.vesper.tv.ui.look.railGround
 import com.vesper.tv.ui.look.rememberKeepRoom
 import kotlinx.coroutines.android.awaitFrame
 import com.vesper.tv.ui.look.fadingEdges
+import com.vesper.tv.ui.look.EdgeBump
 
 /** Ajustes' sections down the rail: each its icon, its name, the line under its name in the pane, and whether it is entered. */
 private enum class Section(val icon: ImageVector, val label: Int, val sub: Int, val panel: Boolean = true) {
@@ -263,9 +264,10 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                         if (inPanel) focusBack() else onBack()
                         true
                     }
-                    // At the pane's left edge, back to the section; on the rail, nowhere
+                    // At the pane's left edge, back to the section; on the rail, nowhere: its row bumps
                     Key.DirectionLeft -> {
-                        if (inPanel && !focusManager.moveFocus(FocusDirection.Left)) focusBack()
+                        if (!inPanel) EdgeBump.bump(FocusDirection.Left)
+                        else if (!focusManager.moveFocus(FocusDirection.Left)) focusBack()
                         true
                     }
                     Key.DirectionRight -> if (inPanel) false else {
@@ -296,7 +298,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 }
                 // Glass.Panel(sheet, 22f, glassTint(false), 235): a sheet's glass, never the top bar's (dense)
                 .glass(SettingsSheet.RADIUS.dp)) {
-                Rail(shown, inPanel, rows, railOpen, subtitleLook, onFocused = { section ->
+                Rail(shown, rows, railOpen, subtitleLook, onFocused = { section ->
                     shown = section
                 }, onEnter = ::enter)
                 Spacer(Modifier.width(1.dp).fillMaxHeight().background(SettingsSheet.divider))
@@ -394,7 +396,7 @@ private fun Section.ready(): Boolean = when (this) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Rail(shown: Section, inPanel: Boolean, rows: Map<Section, FocusRequester>, railOpen: MutableState<Boolean>,
+private fun Rail(shown: Section, rows: Map<Section, FocusRequester>, railOpen: MutableState<Boolean>,
                  subtitleLook: Boolean, onFocused: (Section) -> Unit, onEnter: () -> Unit) {
     val context = LocalContext.current
     val bar = LocalSettingsBar.current
@@ -422,7 +424,10 @@ private fun Rail(shown: Section, inPanel: Boolean, rows: Map<Section, FocusReque
                     GROUPS[section]?.let { group ->
                         RailEyebrow(stringResource(group), own = section == Section.PLAYBACK, first = section == Section.entries.first())
                     }
-                    RailRow(stringResource(section.label), section.icon, badges[section], selected = inPanel && section == shown,
+                    // The section on show keeps its quiet mark wherever the focus is, fading into the ring as the ring
+                    // grows: tied to the pane's focus, Back dropped it a frame before the ring came, a flash (the
+                    // household, 13 December 2026: «cuando vuelvo al panel principal hay un efecto flash raro»)
+                    RailRow(stringResource(section.label), section.icon, badges[section], selected = section == shown,
                         onClick = onEnter,
                         modifier = Modifier
                             .padding(vertical = 1.5.dp)

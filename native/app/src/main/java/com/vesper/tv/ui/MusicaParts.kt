@@ -118,7 +118,7 @@ import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.ROW_HEADING_H
-import com.vesper.tv.ui.look.RoundAction
+import com.vesper.tv.ui.look.ActionPill
 import com.vesper.tv.ui.look.RowHeading
 import com.vesper.tv.ui.look.SoftLight
 import com.vesper.tv.ui.look.Type
@@ -133,6 +133,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import com.vesper.tv.ui.look.PlayingBars
 import com.vesper.tv.ui.look.fadingEdges
+import com.vesper.tv.ui.look.bumps
 
 // Música's places, in board pixels (no board draws it: Mi lista's and Inicio's measures)
 /** A square cover on a row (Inicio's posters are 240 wide), and the gap between them. */
@@ -552,6 +553,7 @@ internal fun SongLine(song: Song, number: Int?, modifier: Modifier, showCover: B
     Row(modifier
         .fillMaxWidth()
         .height(SONG_H.dp)
+        .bumps()
         .onFocusChanged {
             focused = it.isFocused
             if (it.isFocused) onFocused()
@@ -602,7 +604,7 @@ internal fun MyListHeart(item: MusicItem, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { MusicSaved.load(context) }
     val saved = MusicSaved.has(item)
-    RoundAction(stringResource(if (saved) R.string.remove_from_my_list else R.string.add_to_my_list),
+    ActionPill(stringResource(if (saved) R.string.remove_from_my_list else R.string.add_to_my_list),
         if (saved) Icons.heartFull else Icons.heart, onClick = { MusicSaved.save(context, item, !saved) }, modifier = modifier,
         on = saved)
 }

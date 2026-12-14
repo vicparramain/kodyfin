@@ -130,6 +130,8 @@ import kotlin.math.roundToInt
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.KeyHint
 import com.vesper.tv.ui.look.LocalFrost
+import com.vesper.tv.ui.look.bumps
+import com.vesper.tv.ui.look.PillsRow
 
 /** The controls go 5 s after the last key (Kodyfin's OSD); paused, the pause screen comes as they go. */
 private const val IDLE_MS = 5_000L
@@ -1085,9 +1087,14 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
             // A film's or an episode's two chapters or more (never a channel's, a song's, a trailer's or a game's)
             val chaptersShown = chapterRows.isNotEmpty() && (now?.title?.kind == Kind.MOVIE || now?.title?.kind == Kind.EPISODE)
             val last = Modifier.focusProperties { right = FocusRequester.Cancel }
-            Row(Modifier.padding(start = EDGE.dp, top = 24.dp).focusProperties { down = FocusRequester.Cancel },
-                horizontalArrangement = Arrangement.spacedBy(PILL_GAP.dp)) {
-                OsdPill(null, if (playback.paused) Icons.play else Icons.pause, onClick = { controls.toggle() },
+            // Every pill says what it does with an icon and a word (look.md 5; the household, 13 December 2026: «veo
+            // botones con solo iconos y otros con icono y texto»). Wider than the margins (an episode's chapters, Reparto
+            // and ¿Qué me he perdido? together), the row moves with the focus, fading at its edges, as every row does
+            PillsRow(bleed = EDGE.dp, gap = PILL_GAP.dp, modifier = Modifier
+                .padding(start = EDGE.dp, end = EDGE.dp, top = 24.dp)
+                .focusProperties { down = FocusRequester.Cancel }) {
+                OsdPill(stringResource(if (playback.paused) R.string.resume else R.string.player_pause),
+                    if (playback.paused) Icons.play else Icons.pause, onClick = { controls.toggle() },
                     Modifier.focusRequester(pills.play).focusProperties { left = FocusRequester.Cancel })
                 OsdPill(stringResource(R.string.player_audio_subtitles), Icons.subs, onClick = { onPanel(PanelKind.TRACKS) },
                     Modifier.focusRequester(pills.audio))
@@ -1104,14 +1111,12 @@ private fun Osd(controls: Controls, playback: Playback, bar: FocusRequester, pil
                 val missed = pills.missed
                 OsdPill(stringResource(R.string.player_buttons_info), Icons.info, onClick = { onPanel(PanelKind.INFO) },
                     Modifier.focusRequester(pills.info).then(if (hasNext || castShown || missed != null) Modifier else last))
-                // Reparto and ¿Qué me he perdido? round, each name under its pill while focused (look.md §5): the row
-                // keeps between the margins whatever it holds
                 if (castShown && pills.cast != null) {
-                    RoundButton(stringResource(R.string.row_cast), Icons.users, onClick = { onPanel(PanelKind.CAST) },
+                    OsdPill(stringResource(R.string.row_cast), Icons.users, onClick = { onPanel(PanelKind.CAST) },
                         Modifier.focusRequester(pills.cast).then(if (hasNext || missed != null) Modifier else last))
                 }
                 if (missed != null) {
-                    RoundButton(stringResource(R.string.player_missed), Icons.spark, onClick = { onPanel(PanelKind.MISSED) },
+                    OsdPill(stringResource(R.string.player_missed), Icons.spark, onClick = { onPanel(PanelKind.MISSED) },
                         Modifier.focusRequester(missed).then(if (hasNext) Modifier else last), iconColor = LocalLook.current.accentOnArt)
                 }
                 if (hasNext) {
@@ -1210,6 +1215,7 @@ private fun SeekBar(position: Long, duration: Long, chapters: List<Chapter>, seg
     val edges = remember(segments) { segments.flatMap { listOf(it.startMs, it.endMs) }.toSet() }
     Box(modifier.width((TRACK_W + 2 * KNOB_ROOM).dp).height(32.dp)
         .focusRequester(bar)
+        .bumps()
         .onFocusChanged {
             focused = it.isFocused
             onBar(it.isFocused)
@@ -1890,6 +1896,7 @@ internal fun PanelRow(name: String, note: String?, checked: Boolean, onClick: ()
     Row(modifier
         .fillMaxWidth()
         .height(if (note != null) ROW_TALL.dp else ROW_H.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .panelFocus(lift)

@@ -219,11 +219,11 @@ internal fun TodasLasApps(apps: List<AllApp>?, dock: List<String>, onOpen: (AllA
         val groupName = GROUPS.firstOrNull { it.first == item.group }?.second ?: R.string.all_apps_other
         val lines = buildList {
             if (!item.hidden) {
-                if (!inDock) add(MenuItem(Choice.OPEN_APP, context.getString(R.string.all_apps_pin)) {
+                if (!inDock) add(MenuItem(Choice.OPEN_APP, context.getString(R.string.all_apps_pin), icon = Icons.pin) {
                     order = AppRow.add(AppRowState(order = order), item.packageName, setOf(item.packageName)).order
                     onPin(item, true)
                 })
-                else if (AppRow.removable(item.packageName)) add(MenuItem(Choice.REMOVE_APP, context.getString(R.string.apps_remove)) {
+                else if (AppRow.removable(item.packageName)) add(MenuItem(Choice.REMOVE_APP, context.getString(R.string.apps_remove), icon = Icons.close) {
                     order = order - item.packageName
                     onPin(item, false)
                 })
@@ -234,7 +234,8 @@ internal fun TodasLasApps(apps: List<AllApp>?, dock: List<String>, onOpen: (AllA
                     })
                 }
             }
-            add(MenuItem(Choice.SORT_APPS, context.getString(if (item.hidden) R.string.all_apps_show else R.string.all_apps_hide)) {
+            add(MenuItem(Choice.SORT_APPS, context.getString(if (item.hidden) R.string.all_apps_show else R.string.all_apps_hide),
+                icon = Icons.eye) {
                 // Hidden, the focus stays where it was: on the next app of its section, else the one before
                 val near = (if (item.hidden) hidden else sections.firstOrNull { it.first == item.group }?.third.orEmpty())
                 val at = near.indexOfFirst { it.packageName == item.packageName }
@@ -243,7 +244,7 @@ internal fun TodasLasApps(apps: List<AllApp>?, dock: List<String>, onOpen: (AllA
                 shown = shown?.map { if (it.packageName == item.packageName) it.copy(hidden = !item.hidden) else it }
                 onHidden(item, !item.hidden)
             })
-            add(MenuItem(Choice.OPEN_APP, context.getString(R.string.all_apps_info)) { onInfo(item) })
+            add(MenuItem(Choice.OPEN_APP, context.getString(R.string.all_apps_info), icon = Icons.info) { onInfo(item) })
         }
         val eyebrow = context.getString(R.string.all_apps_menu_sub, context.getString(if (item.hidden) R.string.all_apps_hidden else groupName))
         next = null

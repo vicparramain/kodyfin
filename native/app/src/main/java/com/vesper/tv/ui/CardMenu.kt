@@ -78,6 +78,8 @@ import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import java.time.LocalDate
 import java.util.UUID
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.vesper.tv.ui.look.Icons
 
 /** How long the line that says a mark was not saved stays. */
 private const val NOTE_HOLD_MS = 3200L
@@ -188,7 +190,32 @@ internal class CardMenu(val eyebrow: String, val title: String, val items: List<
     var picked = false
 }
 
-internal class MenuItem(val choice: Choice, val label: String, val hint: String? = null, val act: () -> Unit)
+internal class MenuItem(val choice: Choice, val label: String, val hint: String? = null, val icon: ImageVector? = null,
+                        val act: () -> Unit)
+
+/**
+ * What each action shows before its words (look.md 5: an action says what it does with an icon and a word), the same
+ * as the page's own button for it: Mi lista's heart, Vista's tick, Elegir versión's layers, Avísame's bell.
+ */
+internal fun Choice.icon(): ImageVector = when (this) {
+    Choice.RESUME, Choice.PLAY, Choice.WATCH_ON, Choice.CONTINUE_ON, Choice.GAME_CONTINUE, Choice.GAME_PLAY, Choice.MUSIC_LISTEN -> Icons.play
+    Choice.RESTART, Choice.GAME_RESTART -> Icons.restart
+    Choice.VERSION -> Icons.layers
+    Choice.PAGE, Choice.MUSIC_OPEN -> Icons.info
+    Choice.SERIES -> Icons.tv
+    Choice.TRAILER -> Icons.film
+    Choice.ADD_TO_LIST -> Icons.heart
+    Choice.REMOVE_FROM_LIST -> Icons.heartFull
+    Choice.MARK_WATCHED, Choice.SEEN_IT -> Icons.check
+    Choice.MARK_UNWATCHED -> Icons.eye
+    Choice.HIDE_FROM_CONTINUE, Choice.HIDE_SERVICE_CARD, Choice.NOT_INTERESTED, Choice.UNREMIND -> Icons.close
+    Choice.OPEN_APP -> Icons.exit
+    Choice.MOVE_APP -> Icons.reorder
+    Choice.REMOVE_APP, Choice.GAME_DELETE -> Icons.trash
+    Choice.SORT_APPS -> Icons.sort
+    Choice.REMIND -> Icons.bell
+    Choice.GAME_SAVES -> Icons.save
+}
 
 /** A screen's own ways for its cards' menus: a title's page, playing from a point, a service's app on a title. */
 internal class CardActions(val open: (Title) -> Unit, val play: (UUID, Int) -> Unit,
@@ -733,7 +760,8 @@ internal fun CardMenuHost(menus: CardMenus) {
     Box(Modifier.fillMaxSize()) {
         menus.shown?.let { menu ->
             key(menu) {
-                GlassDialog(menu.title, menu.items.map { DialogChoice(it.label, hint = it.hint) }, focusAt = menu.focusAt,
+                GlassDialog(menu.title, menu.items.map { DialogChoice(it.label, hint = it.hint, icon = it.icon ?: it.choice.icon()) },
+                    focusAt = menu.focusAt,
                     onPick = { index ->
                         menu.picked = true
                         menu.items.getOrNull(index)?.act?.invoke()

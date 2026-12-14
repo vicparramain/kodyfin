@@ -102,7 +102,6 @@ import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.ROW_HEADING_H
-import com.vesper.tv.ui.look.RoundAction
 import com.vesper.tv.ui.look.RowHeading
 import com.vesper.tv.ui.look.ScreenLayer
 import com.vesper.tv.ui.look.SearchPad
@@ -1156,11 +1155,11 @@ private fun CollectionView(collection: Collection, onPlaying: () -> Unit, onArti
                 verticalAlignment = Alignment.CenterVertically) {
                 ActionPill(stringResource(R.string.play), Icons.play, onClick = { start(0) }, primary = true,
                     modifier = Modifier.focusRequester(play))
-                RoundAction(stringResource(R.string.music_shuffle), MusicIcons.shuffle, onClick = { start(0, shuffle = true) })
+                ActionPill(stringResource(R.string.music_shuffle), MusicIcons.shuffle, onClick = { start(0, shuffle = true) })
                 val author = shown?.by
                 val authorId = author?.id?.takeIf { it.startsWith("UC") }
                 if (author != null && authorId != null) {
-                    RoundAction(stringResource(R.string.music_artist), Icons.user, onClick = {
+                    ActionPill(stringResource(R.string.music_artist), Icons.user, onClick = {
                         onArtist(Artist(authorId, author.name, "", null))
                     })
                 }

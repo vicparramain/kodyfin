@@ -166,12 +166,12 @@ fun cinemaFocus(focused: Boolean, ms: Int = Cinema.FOCUS_MS): State<Float> =
 /** A piece's scale with the focus: Vesper Home's [by], none with Menos animaciones. */
 private fun zoom(by: Float, p: Float) = 1f + Motion.zoom(by) * p
 
-/** OK on a piece, and its long press when it has one; [onFocus] hears the focus come and go. */
+/** OK on a piece, and its long press when it has one; [onFocus] hears the focus come and go; at an edge, it bumps ([bumps]). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Modifier.press(onClick: () -> Unit, onLongClick: (() -> Unit)?, onFocus: (Boolean) -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
-    return onFocusChanged { onFocus(it.isFocused) }.then(
+    return bumps().onFocusChanged { onFocus(it.isFocused) }.then(
         if (onLongClick == null) Modifier.clickable(source, null, onClick = onClick)
         else Modifier.combinedClickable(source, null, onLongClick = onLongClick, onClick = onClick),
     )
@@ -281,24 +281,30 @@ object SpotDotsWindow {
         pick == window.first && window.first > 0 || pick == window.last && window.last < count - 1
 }
 
-/** A sheet's action (DetailsSheet's pills: Reproducir, Tráiler, Mi lista…): [primary] the first, a little lighter. */
+/**
+ * An action, every screen's (look.md 5: an action says what it does with an icon and a word; the household, 13 December
+ * 2026: «veo botones con solo iconos y otros con icono y texto»): DetailsSheet's pills, Reproducir, Tráiler, Mi lista,
+ * Valorar… [primary] the first, a little lighter; [on] while its mark is given (Vista, a rating, Avísame, Mi lista), lighter
+ * still and its words full. Only the music's controls stay round ([RoundAction]).
+ */
 @Composable
 fun ActionPill(label: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false,
-               onLongClick: (() -> Unit)? = null, onFocused: (Boolean) -> Unit = {}) {
+               on: Boolean = false, onLongClick: (() -> Unit)? = null, onFocused: (Boolean) -> Unit = {}) {
     var focused by remember { mutableStateOf(false) }
     val p by cinemaFocus(focused)
-    ActionPillFace(label, icon, primary, p, modifier.press(onClick, onLongClick) { focused = it; onFocused(it) })
+    ActionPillFace(label, icon, primary, p, modifier.press(onClick, onLongClick) { focused = it; onFocused(it) }, on = on)
 }
 
 @Composable
-internal fun ActionPillFace(label: String, icon: ImageVector?, primary: Boolean, p: Float, modifier: Modifier = Modifier) {
-    val ink = lerp(Cinema.text.copy(alpha = .80f), Cinema.text, p)
+internal fun ActionPillFace(label: String, icon: ImageVector?, primary: Boolean, p: Float, modifier: Modifier = Modifier,
+                            on: Boolean = false) {
+    val ink = lerp(if (on) Cinema.text else Cinema.text.copy(alpha = .80f), Cinema.text, p)
     Row(modifier
         .graphicsLayer { val s = zoom(.04f, p); scaleX = s; scaleY = s }
         .height(68.dp)
         .drawBehind {
             val r = size.height / 2
-            rimmed(Color(if (primary) 0x26FFFFFF else 0x16FFFFFF), r, Color(0x44FFFFFF), 1.8.dp.toPx(), 1f - p)
+            rimmed(Color(if (on) 0x30FFFFFF else if (primary) 0x26FFFFFF else 0x16FFFFFF), r, Color(0x44FFFFFF), 1.8.dp.toPx(), 1f - p)
             cinemaGlass(r, p)
         }
         .padding(start = 28.dp, end = 30.dp),
@@ -723,7 +729,8 @@ internal fun ThemeSwatchFace(theme: Theme, selected: Boolean, p: Float, modifier
 
 /**
  * Vesper Home's nudge (HomeActivity.nudge): Left on a row's [first] card or Right on its [last] keeps the focus in the
- * row and bumps the card 3 dp that way and back, instead of leaving the row. Menos animaciones keeps the stop, not the bump.
+ * row and bumps the card 6 dp that way and back, instead of leaving the row; every other edge bumps through the root
+ * ([edgeBumps]). Menos animaciones keeps the stop, not the bump.
  */
 fun Modifier.nudge(first: Boolean, last: Boolean): Modifier = composed {
     val shift = remember { Animatable(0f) }

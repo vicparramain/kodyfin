@@ -67,7 +67,7 @@ internal object MarkWrites {
 }
 
 /** A mark the page's Más offers: its words, [on] when it is the one on show (the rating given), and its press. */
-class MarkChoice(val label: String, val on: Boolean, val pick: () -> Unit)
+class MarkChoice(val label: String, val on: Boolean, val icon: ImageVector? = null, val pick: () -> Unit)
 
 /**
  * A page's marks (docs/redesign: Pelicula, Serie): Mi lista's heart, Valorar and Marcar como vista, written to
@@ -185,7 +185,7 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
     fun rateChoices(): List<MarkChoice> {
         val shown = rating
         return listOf(Ratings.LOVE, Ratings.UP, Ratings.DOWN).map { choice ->
-            MarkChoice(app.getString(RatingIcons.label(choice)), on = choice == shown) { rate(choice) }
+            MarkChoice(app.getString(RatingIcons.label(choice)), on = choice == shown, icon = RatingIcons.of(choice)) { rate(choice) }
         }
     }
 
@@ -194,7 +194,7 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
         val choices = mutableListOf<MarkChoice>()
         val seriesPlayed = played
         choices += MarkChoice(app.getString(if (seriesPlayed) R.string.mark_series_unwatched else R.string.mark_series_watched),
-            on = false) { markSeries(!seriesPlayed) }
+            on = false, icon = if (seriesPlayed) Icons.eye else Icons.check) { markSeries(!seriesPlayed) }
         val number = season?.number
         if (season != null && number != null && season.episodes > 0) {
             val seasonPlayed = season.watched >= season.episodes
@@ -203,7 +203,9 @@ class PageMarks(context: Context, val id: UUID, val series: Boolean) {
             } else {
                 app.getString(if (seasonPlayed) R.string.mark_season_unwatched else R.string.mark_season_watched, number)
             }
-            choices += MarkChoice(label, on = false) { markSeason(season.id, !seasonPlayed) }
+            choices += MarkChoice(label, on = false, icon = if (seasonPlayed) Icons.eye else Icons.check) {
+                markSeason(season.id, !seasonPlayed)
+            }
         }
         return choices
     }
