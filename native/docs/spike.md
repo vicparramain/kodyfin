@@ -5598,6 +5598,11 @@ and 9):
   it cannot, the focused piece bumps; the key then goes on as before. Menos animaciones keeps the stop alone.
 - **Ajustes' flash**: going back from the options to the rail, the section's row lost its mark for a frame before its
   focus came (the mark was drawn only while the focus was in the panel). The mark now stays and the focus grows over it.
+- **The ficha's seasons** (seen on the TV the same day, the household: «en las fichas de series, en los botones de
+  temporada, el efecto muelle rebote corta los extremos por recorte de la fila»): the row's faded layer ended 6 dp past
+  its first and last chip, so their bump (6 dp) and zoom (4 %) were cut. Its window now reaches 10 dp past every side
+  (`reachPast`, the pills' rows' own layout, shared), with as much more padding, keep-room and fade inside: the chips
+  and the fade stay where they were (PC shots: both ends bump whole).
 
 What to see on the TV, in order:
 1. A film's page: the pills in one line, each with its icon and word; Valorar: its menu with 👎 👍 ❤ before the words.
@@ -5608,6 +5613,7 @@ What to see on the TV, in order:
 5. The player: the pills all with words (Pausa, Audio y subtítulos, Episodios, Información, Reparto, ¿Qué me he
    perdido?); Left on Pausa: it bumps; Right to the last pill, then Right again: it bumps.
 6. Ajustes › Inicio › Menos animaciones on: Left on the rail stops without the bump. Then off again.
+7. A series' page: Down to the seasons; Left on the first and Right on the last: each bumps whole, its ring uncut.
 
 
 ## Lighter frames: what the GPU drew for nothing (14 December 2026: built, not yet seen on the TV)
