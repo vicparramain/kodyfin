@@ -36,6 +36,7 @@ import com.vesper.tv.ui.look.Cinema
 import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaGlass
+import com.vesper.tv.ui.look.bumps
 
 /** A name under what plays: its words, and the page OK on them opens (null: plain words, a name with no page of its own). */
 internal class LinePart(val words: String, val open: (() -> Unit)? = null)
@@ -100,6 +101,7 @@ internal fun MusicLink(words: String, style: TextStyle, onClick: () -> Unit, mod
     BasicText(words, style = style.copy(color = lerp(style.color, Cinema.text, p.value)), maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
+            .bumps()
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .graphicsLayer {

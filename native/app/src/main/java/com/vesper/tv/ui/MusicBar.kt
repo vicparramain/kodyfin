@@ -48,6 +48,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.vesper.tv.ui.look.bumps
 
 /** One press of Left or Right on Sonando ahora's bar: 10 s, the presses adding up, a held key too (the video player's). */
 internal const val MUSIC_STEP_MS = 10_000L
@@ -147,6 +148,7 @@ internal fun MusicBar(time: MusicTime, bar: FocusRequester, up: FocusRequester?,
         .fillMaxWidth()
         .height(TRACK.dp)
         .focusRequester(bar)
+        .bumps()
         .onFocusChanged {
             focused = it.isFocused
             // A knob left ahead as the focus goes: the music goes there at once

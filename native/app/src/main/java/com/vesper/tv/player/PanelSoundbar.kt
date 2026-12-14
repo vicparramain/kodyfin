@@ -37,6 +37,7 @@ import com.vesper.tv.ui.look.PlayerStyles
 import com.vesper.tv.ui.look.Toggle
 import com.vesper.tv.ui.look.focusLift
 import com.vesper.tv.ui.soundbarNote
+import com.vesper.tv.ui.look.bumps
 
 /**
  * Barra de sonido in Audio y subtítulos (docs/redesign: ReproductorAudio, under the audio tracks; Kodyfin's soundbar
@@ -81,6 +82,7 @@ private fun SoundbarRow(name: String, note: String, on: Boolean, onClick: () -> 
     Row(Modifier
         .fillMaxWidth()
         .height(ROW_TALL.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .panelFocus(lift)

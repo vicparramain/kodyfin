@@ -104,6 +104,7 @@ import com.vesper.tv.ui.look.rememberKeepRoom
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.vesper.tv.ui.look.bumps
 
 // En directo's player (docs/redesign: DirectoReproductor), in board pixels, as Vesper Home's: the list on a sheet of glass
 // at the screen's left, as the video player's panels lie on theirs at its right
@@ -434,6 +435,7 @@ private fun ChannelRow(channel: Channel, guide: Guide, now: Long, apps: LiveApps
         Row(Modifier
             .fillMaxSize()
             .focusRequester(requester)
+            .bumps()
             .onFocusChanged { focused = it.isFocused }
             .focusProperties { canFocus = open }
             .onPreviewKeyEvent { event ->
@@ -495,6 +497,7 @@ private fun HeartButton(marked: Boolean, modifier: Modifier, rowLit: Float, onCl
     val rest = lerp(Look.Dark.meta, Look.Dark.body, rowLit)
     Box(modifier
         .size(56.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {

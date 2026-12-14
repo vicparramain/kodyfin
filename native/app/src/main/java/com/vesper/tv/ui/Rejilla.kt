@@ -125,6 +125,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.UUID
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.vesper.tv.ui.look.bumps
 
 // The grid's page, in board pixels (docs/look.md): Inicio's top bar, the place's name and how many it holds, its pills,
 // then its posters at Inicio's 288x432 (CardShape.POSTER), five to a row between the 128 margins, under the focused title's
@@ -922,6 +923,7 @@ private fun Letters(letters: Map<Char, Int>, current: Char?, requesters: HashMap
                 .width(LETTERS_W.dp)
                 .focusRequester(requester)
                 .focusProperties { canFocus = has }
+                .bumps()
                 .onFocusChanged {
                     isFocused = it.isFocused
                     if (it.isFocused) onFocusLetter(letter)

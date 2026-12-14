@@ -32,6 +32,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.withFrameNanos
 import com.vesper.tv.ui.look.Motion
+import com.vesper.tv.ui.look.edgeBumps
 import com.vesper.tv.bench.Autopilot
 import com.vesper.tv.bench.FrameRecorder
 import com.vesper.tv.bench.Plan
@@ -327,8 +328,9 @@ class MainActivity : ComponentActivity(), BenchHost {
                         CompositionLocalProvider(LocalCardMenus provides menus, LocalTrailers provides ::openTrailer,
                             LocalEpisodeVideo provides ::openEpisodeVideo,
                             LocalNowPlaying provides ::openNowPlaying) {
-                        // The clock's capsule takes its keys first while it has the focus (ui/TopCapsule.kt)
-                        Box(Modifier.fillMaxSize().capsuleKeys()) {
+                        // The clock's capsule takes its keys first while it has the focus (ui/TopCapsule.kt); an arrow
+                        // no piece took and that finds nothing bumps the focused piece, on every screen (ui/look/Bump.kt)
+                        Box(Modifier.fillMaxSize().capsuleKeys().edgeBumps()) {
                             Board {
                                 Box(Modifier.fillMaxSize()) {
                                     val over = playing != null || gaming != null || overAll || setupAgain != null

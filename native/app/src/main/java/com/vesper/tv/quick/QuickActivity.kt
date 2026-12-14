@@ -39,6 +39,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
+import com.vesper.tv.ui.look.edgeBumps
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
 
 /**
  * Panel rápido's own window: see-through, in a task of its own, over whatever shows (Vesper, its player, another app),
@@ -86,8 +89,11 @@ class QuickActivity : ComponentActivity() {
                         val epoch = System.currentTimeMillis() / 1000
                         val weather = Weather.shown(WeatherKeeper.sky, WeatherKeeper.spot, epoch)?.let { Weather.degrees(it.temperature) }
                         val shown = playback
-                        QuickPanel(QuickState(net, bluetooth, sound, picture), shown?.let { sleepOf(it) }, QuickHooks.soundbar, actions,
-                            open, behindOf(shown), now, weather, onBack = ::close, onClosed = ::leave)
+                        // Its own window: its own root bumps at the panel's edges (ui/look/Bump.kt)
+                        Box(Modifier.edgeBumps()) {
+                            QuickPanel(QuickState(net, bluetooth, sound, picture), shown?.let { sleepOf(it) }, QuickHooks.soundbar,
+                                actions, open, behindOf(shown), now, weather, onBack = ::close, onClosed = ::leave)
+                        }
                     }
                 }
             }

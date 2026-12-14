@@ -69,6 +69,7 @@ import com.vesper.tv.ui.look.cinemaFocus
 import com.vesper.tv.ui.look.cinemaGlass
 import com.vesper.tv.ui.look.topGlass
 import com.vesper.tv.ui.look.PlayingBars
+import com.vesper.tv.ui.look.bumps
 
 /**
  * What the capsule's Sonando mark opens: Sonando ahora over the place on show (MainActivity gives it), or inside Música
@@ -297,6 +298,7 @@ private fun AskPill(ask: AskPart) {
             .onGloballyPositioned { partAt.coordinates = it }
             .focusRequester(ask.focus)
             .focusProperties { if (fromLeft) focusRect = partAt.local(left) }
+            .bumps()
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) ask.onFocused()
@@ -406,6 +408,7 @@ private fun MusicPart(song: Song, queued: Boolean, shown: () -> Float, before: F
             .onGloballyPositioned { markAt.coordinates = it }
             .focusRequester(mark)
             .focusProperties { if (fromLeft) focusRect = markAt.local(left) }
+            .bumps()
             .onFocusChanged { markFocused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = open)
             .barCapsule(markLift)
@@ -426,6 +429,7 @@ private fun MusicPart(song: Song, queued: Boolean, shown: () -> Float, before: F
                 canFocus = inside && !fromLeft
                 if (fromLeft) focusRect = pauseAt.local(left)
             }
+            .bumps()
             .onFocusChanged { pauseFocused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { MusicHub.toggle() }
             .barCapsule(pauseLift), contentAlignment = Alignment.Center) {
@@ -517,6 +521,7 @@ private fun QuickClock(quick: QuickPart, alone: Boolean, before: FocusRequester?
             .onGloballyPositioned { partAt.coordinates = it }
             .focusRequester(part)
             .focusProperties { if (fromLeft) focusRect = partAt.local(left) }
+            .bumps()
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) quick.onFocused()

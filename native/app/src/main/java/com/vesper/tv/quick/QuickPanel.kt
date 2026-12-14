@@ -94,6 +94,7 @@ import com.vesper.tv.ui.soundbarNote
 import kotlinx.coroutines.android.awaitFrame
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import com.vesper.tv.ui.look.bumps
 
 /** What the panel's tiles do: Android's work in QuickActivity, nothing in the shots. */
 internal interface QuickActions {
@@ -305,6 +306,7 @@ private fun QuickTile(icon: ImageVector, title: String, line: String, onClick: (
     val p = lift.value
     Column(modifier
         .height(TILE_H.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .tileFocus(lift)
@@ -346,6 +348,7 @@ private fun SoundTile(sound: Sound, soundbar: Soundbar?, actions: QuickActions, 
     val note = lerp(Look.Dark.meta, Look.Dark.body, lift.value)
     Column(modifier
         .height(SOUND_H.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .onKeyEvent { event ->
             val up = when (event.key) {

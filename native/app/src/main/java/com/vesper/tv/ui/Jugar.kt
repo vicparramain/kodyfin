@@ -121,6 +121,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+import com.vesper.tv.ui.look.bumps
 
 /**
  * What the activity's keys and a pad's sticks reach while a game plays (MainActivity.dispatchKeyEvent and
@@ -659,6 +660,7 @@ private fun SlotRow(slot: Saves.Slot, name: String, whenSaved: String, modifier:
     Row(modifier
         .fillMaxWidth()
         .height(104.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .rowFocus(lift)

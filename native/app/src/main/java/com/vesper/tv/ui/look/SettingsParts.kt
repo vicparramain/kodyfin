@@ -146,11 +146,11 @@ fun Modifier.helps(help: String?, hint: String): Modifier = composed {
     }
 }
 
-/** OK on a piece of the sheet; [onFocus] hears the focus come and go (as the kit's own pieces take it). */
+/** OK on a piece of the sheet; [onFocus] hears the focus come and go (as the kit's own pieces take it); it bumps at an edge. */
 @Composable
 private fun Modifier.pressed(onClick: () -> Unit, onFocus: (Boolean) -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
-    return onFocusChanged { onFocus(it.isFocused) }.clickable(source, null, onClick = onClick)
+    return bumps().onFocusChanged { onFocus(it.isFocused) }.clickable(source, null, onClick = onClick)
 }
 
 /** The rail's ground: its darker glass, rounded on the sheet's side. */

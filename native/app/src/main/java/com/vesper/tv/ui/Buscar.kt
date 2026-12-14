@@ -133,6 +133,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.roundToInt
+import com.vesper.tv.ui.look.bumps
 
 // Buscar, in board pixels: Vesper Home's search (SearchSheet.java) made for the sofa, the whole screen, the field and its keys
 // at its left ([SearchPad], Música's too) and the results at its right (the household's keys since Kodyfin: Netflix's)
@@ -774,6 +775,7 @@ private fun Suggestion(text: String, icon: ImageVector, modifier: Modifier, onCl
     Row(modifier
         .widthIn(max = SearchPad.WIDTH.dp)
         .height(SELECT_H.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {
@@ -1011,6 +1013,7 @@ private fun MoreIdeas(few: Boolean, asking: Boolean, modifier: Modifier, item: M
         Box(modifier
             .zIndex(if (focused) 1f else 0f)
             .size(shape.w.dp, shape.h.dp)
+            .bumps()
             .onFocusChanged { focused = it.isFocused }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .graphicsLayer {

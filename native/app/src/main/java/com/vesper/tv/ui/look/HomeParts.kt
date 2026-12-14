@@ -263,12 +263,12 @@ private class PanelFinish(size: Size, radius: Float, blur: Int, private val edge
 fun Modifier.topGlass(radius: Dp, shown: () -> Float = { 1f }): Modifier =
     homeGlass(radius, Home.barTint, Home.BAR_FROST, finish = Home.BAR_FINISH, shown = shown)
 
-/** OK on a piece, its long press where it has one; [onFocus] hears the focus come and go. */
+/** OK on a piece, its long press where it has one; [onFocus] hears the focus come and go; at an edge, it bumps ([bumps]). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Modifier.pressed(onClick: () -> Unit, onLongClick: (() -> Unit)?, onFocus: (Boolean) -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
-    return onFocusChanged { onFocus(it.isFocused) }.then(
+    return bumps().onFocusChanged { onFocus(it.isFocused) }.then(
         if (onLongClick == null) Modifier.clickable(source, null, onClick = onClick)
         else Modifier.combinedClickable(source, null, onLongClick = onLongClick, onClick = onClick),
     )

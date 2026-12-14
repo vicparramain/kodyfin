@@ -66,6 +66,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import com.vesper.tv.ui.look.bumps
 
 /** An app installed this recently is "nueva". */
 private const val NEW_FOR_MS = 7 * 86_400_000L
@@ -209,6 +210,7 @@ private fun ServiceRow(service: Service, logo: ImageBitmap?, icon: ImageBitmap?,
     val help = if (!on && service.providers.isNotEmpty()) stringResource(R.string.service_turn_on, where) else null
     Row(modifier
         .helps(help, stringResource(R.string.settings_hint_switch))
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .fillMaxWidth()

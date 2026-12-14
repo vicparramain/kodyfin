@@ -72,6 +72,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.vesper.tv.ui.look.bumps
 
 /** Six to a line in the pane's width: each banner 154x87 (16:9) inside its ring's frame, 9 apart (1041 of the pane's 1043). */
 private const val COLUMNS = 6
@@ -324,6 +325,7 @@ private fun BannerTile(label: String, lifted: Boolean, onClick: () -> Unit, modi
     val p by cinemaFocus(focused)
     Box(modifier
         .semantics { contentDescription = label }
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .size((TILE_W + 2 * PAD).dp, (TILE_H + 2 * PAD).dp)

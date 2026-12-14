@@ -173,6 +173,7 @@ private fun SearchKey(label: String, width: Int, modifier: Modifier, icon: Image
     Row(modifier
         .size(width.dp, SearchPad.KEY_H.dp)
         .semantics { contentDescription = label }
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {

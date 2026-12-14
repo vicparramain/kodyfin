@@ -119,6 +119,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
+import com.vesper.tv.ui.look.bumps
 
 /** Which side panel is open over the video: Info leaves it playing, the others pause it (What pauses plays again). */
 internal enum class PanelKind(val pauses: Boolean) {
@@ -370,6 +371,7 @@ private fun PanelEpisode(episode: Episode, playing: Boolean, controls: Controls,
     Row(modifier
         .fillMaxWidth()
         .height(110.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .panelFocus(lift)
@@ -497,6 +499,7 @@ private fun PanelChapter(row: Chapters.Row, name: String, time: String, playing:
     Row(modifier
         .fillMaxWidth()
         .height(110.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .panelFocus(lift)
@@ -783,6 +786,7 @@ private fun InfoRow(icon: ImageVector, label: String, value: String?, modifier: 
     Row(modifier
         .fillMaxWidth()
         .height(ROW_H.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .panelFocus(lift)
@@ -867,6 +871,7 @@ private fun PanelPerson(person: Person, onClick: () -> Unit, modifier: Modifier,
     Row(modifier
         .fillMaxWidth()
         .height(if (large) 118.dp else 96.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .panelFocus(lift)
@@ -1145,6 +1150,7 @@ private fun MomentRow(moment: Moment, onClick: () -> Unit, modifier: Modifier) {
     Column(modifier
         .fillMaxWidth()
         .padding(vertical = 4.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .panelFocus(lift)

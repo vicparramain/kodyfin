@@ -68,6 +68,7 @@ import com.vesper.tv.ui.look.cinemaSurface
 import com.vesper.tv.ui.look.manrope
 import kotlinx.coroutines.android.awaitFrame
 import com.vesper.tv.ui.look.PlayingBars
+import com.vesper.tv.ui.look.bumps
 
 /** The line under a station's name: its kind, or the autonomous community of a regional one. */
 @Composable
@@ -217,6 +218,7 @@ private fun StationLine(station: Station, playing: Boolean, modifier: Modifier, 
     Row(modifier
         .fillMaxWidth()
         .height(80.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {

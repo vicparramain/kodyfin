@@ -267,6 +267,7 @@ fun LiftCard(shape: CardShape, onClick: () -> Unit, modifier: Modifier = Modifie
     Box(modifier
         .zIndex(if (focused) 1f else 0f)
         .size(shape.w.dp, shape.h.dp)
+        .bumps()
         .onFocusChanged {
             focused = it.isFocused
             if (it.isFocused) onFocused()
@@ -312,6 +313,7 @@ fun PillButton(label: String, icon: ImageVector?, onClick: () -> Unit, modifier:
     val ink = lerp(Cinema.text.copy(alpha = .80f), Cinema.text, lift.value)
     Row(modifier
         .height(height.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
         .graphicsLayer {

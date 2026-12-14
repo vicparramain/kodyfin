@@ -105,6 +105,7 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 import com.vesper.tv.ui.look.PlayingBars
 import com.vesper.tv.ui.look.EmptyState
+import com.vesper.tv.ui.look.bumps
 
 /** An episode's line on a podcast's page: its name at 24, its day, length and place at 20, the start of its notes. */
 private const val EPISODE_H = 116
@@ -294,6 +295,7 @@ private fun EpisodeLine(podcast: Podcast, episode: Episode, modifier: Modifier, 
     Row(modifier
         .fillMaxWidth()
         .height(EPISODE_H.dp)
+        .bumps()
         .onFocusChanged { focused = it.isFocused }
         .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
             onLongClick = onLongClick, onClick = onClick)

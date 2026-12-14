@@ -57,6 +57,7 @@ import com.vesper.tv.ui.look.Motion
 import com.vesper.tv.ui.rememberPageMarks
 import java.time.LocalDateTime
 import java.util.UUID
+import com.vesper.tv.ui.look.edgeBumps
 
 /** A screen the shots can show: its name on the command line, the rail's place it belongs to, and its content. */
 internal class Screen(val name: String, val place: Place, val about: String, val content: @Composable () -> Unit)
@@ -550,7 +551,8 @@ internal fun Stage(look: Look, place: Place, content: @Composable () -> Unit) {
     VesperTheme {
         CompositionLocalProvider(LocalLook provides look, LocalCardMenus provides menus,
             com.vesper.tv.ui.look.LocalFrost provides remember { com.vesper.tv.ui.look.Frost() }) {
-            Box(Modifier.fillMaxSize().capsuleKeys()) {
+            // As MainActivity's root: an arrow that finds nothing bumps the focused piece (ui/look/Bump.kt)
+            Box(Modifier.fillMaxSize().capsuleKeys().edgeBumps()) {
                 Board {
                     Box(Modifier.fillMaxSize()) {
                         CompositionLocalProvider(LocalCovered provides false, LocalPlace provides place) {
