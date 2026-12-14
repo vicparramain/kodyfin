@@ -5609,6 +5609,40 @@ What to see on the TV, in order:
    perdido?); Left on Pausa: it bumps; Right to the last pill, then Right again: it bumps.
 6. Ajustes › Inicio › Menos animaciones on: Left on the rail stops without the bump. Then off again.
 
+
+## Lighter frames: what the GPU drew for nothing (14 December 2026: built, not yet seen on the TV)
+
+The household felt every screen's appearance and effect as heavy («no se sienten smooth sino pesados»). Measured on the
+TV with HWUI's frame stats (60 Hz, 16.7 ms a frame) on the build of 14 December (de808d2c):
+- Inicio at rest drew the screen again every 100 ms for the carousel's dot, about 10 to 15 ms of GPU each time.
+- HWUI's overdraw view showed every pixel of Inicio and of a title's page drawn five times or more.
+- A title's page opening: 20 to 40 ms of GPU a frame, so 25 to 30 frames a second, and once about 400 ms after OK a
+  frame of 80 to 120 ms on the main thread as the page's content came (a hitch).
+- Ajustes opening: 55 to 83 ms a frame, 12 to 18 frames a second; closing, 38 to 70.
+
+What changed (look.md, rule 13), each with a bench switch (`Tuning`) that brings the old way back, to measure:
+- **The window's own ground** (`bare`): the theme's colour under Compose's, which covers every pixel, went once Compose
+  has drawn.
+- **Inicio's ground** (`groundless`): drawn only where no picture covers the screen (`ArtCover`, told by
+  `HeroBackdrop`), and under a page or the player.
+- **The glass's sheen** (`sheen`): baked into a column of pixels (`Baked.glassSheen`) and stretched (`StretchBrush`),
+  in place of a five-stop gradient over every pixel of glass each frame: Ajustes' sheet, the dock and its tiles, the
+  top bar, every pill.
+- **Fades** (`pagefade`): a page's (`PageHost`), its words' (`DetailsPageFrame`) and a dialog's dim fade on their own
+  draws (`ModulateAlpha`) rather than through a full-screen buffer; a full-screen picture's fade (`ScreenLayer`: the
+  shelves' scrim) too.
+- **A sheet's dim** (`dimfilter`): the artwork under Ajustes, Mi lista, a grid, Juegos, En directo darkened by its own
+  colour filter, one layer where it was two (Buscar's and a person's, with no dim, drew a clear layer for nothing).
+- **The carousel's dot** fills a pixel a step (about 375 ms, 625 in the evening) rather than ten times a second.
+
+What to see on the TV, in order:
+1. Inicio, nothing pressed: the dot fills smoothly; nothing else changes.
+2. Ver ficha, then Back; the gear (Ajustes), then Back: each comes and goes as before, lighter.
+3. The bench: Inicio started with each switch off in turn (`am start -n com.vesper.tv/.MainActivity --es screen
+   inicio --es off sheen`), then the moves above measured with `dumpsys gfxinfo com.vesper.tv framestats`: frames a
+   second and GPU per frame for each switch, against all the old ways together (`--es off
+   bare,groundless,sheen,pagefade,dimfilter`).
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's

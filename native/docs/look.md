@@ -246,3 +246,20 @@ All eight themes. Check at least:
 - Glacier, cold.
 
 Subtitles stay in Inter Medium.
+
+## 13. What a frame costs
+
+The Streamer's GPU (a PowerVR GE9215) has 16.7 ms a frame at 60 Hz, and a fade or a move draws the screen under it too.
+On the TV (14 December 2026), Inicio at rest cost about 10 ms a frame, a page opening 20 to 40 and Ajustes opening 55
+to 80: 12 to 30 frames a second, which the household felt as heavy. So:
+- Nothing is drawn where something opaque covers it: no window ground under Compose's, no ground under the artwork
+  (`ArtCover`: Inicio's ground only where no picture covers it).
+- A fade is on its pieces' own draws (`pageFade`, `ModulateAlpha`), never a full-screen buffer a page is drawn into
+  each frame of its fade.
+- A gradient over a large area is baked into a picture (`Baked`), drawn stretched (`StretchBrush`): the glass's sheen
+  is a column of pixels, never five stops of a live gradient over a sheet.
+- A dim over a picture is the picture's own colour filter (`ArtUnder`), never a black layer over it.
+- Nothing draws the screen again at rest more often than what it shows changes: the carousel's dot fills a pixel a
+  step.
+- To tell what a frame costs, the bench's switches (`Tuning`) leave a part out or bring the old way back, and the TV
+  measures it (`dumpsys gfxinfo framestats`).
