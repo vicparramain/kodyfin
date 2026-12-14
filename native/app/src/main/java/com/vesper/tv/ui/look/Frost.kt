@@ -236,6 +236,21 @@ private class Spot {
         scale = if (at.size.width > 0) (far.x - origin.x) / at.size.width else 1f
         window = at.findRootCoordinates().size
     }
+
+    /**
+     * As [place], with a growth round the piece's own middle undone (a sheet growing as it opens, Motion.SHEET_FROM): the
+     * spot where the piece stands once whole, in whole pixels, so its glass draws the same thing in every frame of the
+     * growth and a layer of its own is drawn once.
+     */
+    fun placeWhole(at: LayoutCoordinates) {
+        val origin = at.localToRoot(Offset.Zero)
+        val far = at.localToRoot(Offset(at.size.width.toFloat(), 0f))
+        val grown = if (at.size.width > 0) (far.x - origin.x) / at.size.width else 1f
+        left = (origin.x + (grown - 1f) * at.size.width / 2f).roundToInt().toFloat()
+        top = (origin.y + (grown - 1f) * at.size.height / 2f).roundToInt().toFloat()
+        scale = 1f
+        window = at.findRootCoordinates().size
+    }
 }
 
 /**
@@ -243,16 +258,19 @@ private class Spot {
  * saturated, then darkened to 78 %, the blue a shade less) and shown as much as the [pane] shows it; then the pane's tint
  * and its finish ([panel]). [radius] its corners, a capsule's (half its height) if not said; [dense] the top bar's pane
  * (the clock's capsule, the round buttons). With no frost, or before it has a picture, the tint is denser, as Vesper
- * Home's without its blur: so over the player, whose video the frost never shows ([LocalFrost] is null there).
+ * Home's without its blur: so over the player, whose video the frost never shows ([LocalFrost] is null there). [whole]:
+ * a piece that grows round its middle as it comes (Ajustes' sheet) takes its frost as it will stand once whole
+ * ([Spot.placeWhole]), so its glass is drawn once, not again in each frame of the growth.
  */
-fun Modifier.glass(radius: Dp = Dp.Unspecified, dense: Boolean = false, pane: Pane = if (dense) Pane.BAR else Pane.SHEET): Modifier =
+fun Modifier.glass(radius: Dp = Dp.Unspecified, dense: Boolean = false, pane: Pane = if (dense) Pane.BAR else Pane.SHEET,
+                   whole: Boolean = false): Modifier =
     composed {
         val look = LocalLook.current
         val frost = LocalFrost.current
         val spot = remember { Spot() }
         // The sheen baked and kept with the piece: its shader is made once a size, never as it draws (sheenBrush)
         val sheen = remember(pane) { sheenBrush(pane) }
-        onGloballyPositioned { spot.place(it) }
+        onGloballyPositioned { if (whole) spot.placeWhole(it) else spot.place(it) }
             .drawBehind {
                 val corner = if (radius.isUnspecified) size.height / 2 else radius.toPx()
                 val tint = pane.tint(look)

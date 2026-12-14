@@ -39,7 +39,8 @@ import java.util.concurrent.atomic.AtomicInteger
  *   imports (what Vesper holds of Kodyfin's records, counts only), cast status|connect|fix|forget (Cast's
  *   keeper, [com.vesper.tv.apps.CastKeeper]: its state and counts; its first adb connection, which waits up to
  *   90 s for the household's answer on the TV; a look and the ritual now; its key forgotten), music probe|clean
- *   (YouTube Music's pages as the account sees them, read only, kept on the TV for adb pull: [MusicProbe]).
+ *   (YouTube Music's pages as the account sees them, read only, kept on the TV for adb pull: [MusicProbe]), tuning
+ *   <parts|none> (the bench's switches, [com.vesper.tv.Tuning], taken by the next screen composed).
  */
 class DevProvider : ContentProvider() {
 
@@ -146,6 +147,13 @@ class DevProvider : ContentProvider() {
                 if (arg == "on" || arg == "off") DryRun.set(context, arg == "on")
                 out.putBoolean("dryrun", DryRun.on)
                 Out.i("dry run: ${if (DryRun.on) "on" else "off"}")
+            }
+            // The bench's switches (com.vesper.tv.Tuning): as they are, or as [arg] sets them ("none": all on). A screen takes
+            // them as it is next composed, so no restart of the one on show (a restart's recomposition once met a fault in
+            // ART's collector on the TV, 14 December 2026)
+            "tuning" -> {
+                if (arg != null) com.vesper.tv.Tuning.take(if (arg == "none") "" else arg)
+                out.putString("off", com.vesper.tv.Tuning.off.sorted().joinToString(","))
             }
             "cast" -> out.putAll(CastKeeper.call(context, arg.orEmpty()))
             // The soundbar, for the TV's checks (spike.md: Sonos): states and counts, never the speaker's address or name

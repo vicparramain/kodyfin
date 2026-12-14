@@ -49,6 +49,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import com.vesper.tv.Tuning
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -279,7 +281,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             }
             .focusable()
         ) {
-            ArtUnder()
+            if (Tuning.on("artunder")) ArtUnder()
             // A sheet opening (look.md 9): it grows from Motion.SHEET_FROM as the page fades in. Aspecto de los subtítulos
             // takes its place: the sheet goes as the page comes, and comes back as the page goes
             val opening = remember { Animatable(0f) }
@@ -287,7 +289,7 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             val sheet = animateFloatAsState(if (subtitleLook) 0f else 1f, Motion.fade(), label = "sheet")
             // The page stays while the sheet comes back, read as it starts and ends, not every frame
             val pageStays by remember { derivedStateOf { sheet.value < 1f } }
-            Row(Modifier
+            Box(Modifier
                 .offset(SettingsSheet.LEFT.dp, SettingsSheet.TOP.dp)
                 .size(SettingsSheet.WIDTH.dp, SettingsSheet.HEIGHT.dp)
                 .graphicsLayer {
@@ -295,49 +297,64 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     val grow = 1f - Motion.zoom(1f - Motion.SHEET_FROM) * (1f - minOf(opening.value, sheet.value))
                     scaleX = grow
                     scaleY = grow
+                }) {
+                // Glass.Panel(sheet, 22f, glassTint(false), 235): a sheet's glass, never the top bar's (dense).
+                // A layer of its own, drawn once as the sheet opens and then only laid down (look.md 13): its
+                // frost as it stands once the sheet is whole, so neither the sheet's growth nor what moves on it
+                // draws it again. The bench's "stillglass" off draws it live in every frame, as before 14 December
+                // 2026; "sheetglass" off leaves it out
+                val still = Tuning.on("stillglass")
+                val layer = if (!still) Modifier else Modifier.graphicsLayer {
+                    compositingStrategy = CompositingStrategy.Offscreen
                 }
-                // Glass.Panel(sheet, 22f, glassTint(false), 235): a sheet's glass, never the top bar's (dense)
-                .glass(SettingsSheet.RADIUS.dp)) {
-                Rail(shown, rows, railOpen, subtitleLook, onFocused = { section ->
-                    shown = section
-                }, onEnter = ::enter)
-                Spacer(Modifier.width(1.dp).fillMaxHeight().background(SettingsSheet.divider))
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    PaneHeader(stringResource(shown.label), stringResource(shown.sub))
-                    SheetLine(SettingsSheet.headerLine)
-                    // The pane as one piece (the user, 8 December 2026: «Mis servicios se sigue cargando mal, como un trozo
-                    // de pantalla hasta que está el resto»): the focused section's rows come in the same frame as its name,
-                    // once what it shows has been read, and nothing of it fades in on its own
-                    Box(Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .onFocusChanged {
-                            inPanel = it.hasFocus
-                            if (it.hasFocus) railOpen.value = false
-                        }
-                        .focusGroup()) {
-                        val right = shown.takeIf { it.ready() }
-                        if (right != null) key(right) {
-                            when (right) {
-                                Section.PLAYBACK -> PlaybackPanel(panelFirst, lookRow = lookRow, lookVersion = lookVersion,
-                                    onLook = { subtitleLook = true })
-                                Section.HOME -> HomePanel(panelFirst, onMoving = { panelMoving = it }, onResumen = onResumen,
-                                    onCity = { from -> cityAsk = from })
-                                Section.SERVICES -> ServicesPanel(panelFirst)
-                                Section.TRAKT -> TraktPanel(panelFirst, onAsk = { ask, from -> traktAsk = ask to from })
-                                Section.APPS -> AppsPanel(panelFirst, onMoving = { panelMoving = it }, onAsk = { asking = it })
-                                Section.LOOK -> AspectPanel(onLook, panelFirst)
-                                Section.REST -> RestPanel(panelFirst, onReposo = { from -> reposoFrom = from })
-                                Section.SOUND -> SoundPanel(panelFirst)
-                                Section.GAMES -> GamesPanel(panelFirst)
-                                Section.PHONE -> PhonePanel(panelFirst)
-                                Section.ANDROID -> AndroidPanel(panelFirst)
-                                Section.SETUP -> com.vesper.tv.setup.SetupPanel(panelFirst, onAgain = { from -> setupAsk = from })
-                                Section.ABOUT -> AboutPane()
+                if (Tuning.on("sheetglass")) {
+                    Spacer(Modifier.matchParentSize().then(layer).glass(SettingsSheet.RADIUS.dp, whole = still))
+                }
+                Row(Modifier.matchParentSize()) {
+                    Rail(shown, rows, railOpen, subtitleLook, onFocused = { section ->
+                        shown = section
+                    }, onEnter = ::enter)
+                    Spacer(Modifier.width(1.dp).fillMaxHeight().background(SettingsSheet.divider))
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        PaneHeader(stringResource(shown.label), stringResource(shown.sub))
+                        SheetLine(SettingsSheet.headerLine)
+                        // The pane as one piece (the user, 8 December 2026: «Mis servicios se sigue cargando mal, como
+                        // un trozo de pantalla hasta que está el resto»): the focused section's rows come in the same
+                        // frame as its name, once what it shows has been read, and nothing of it fades in on its own
+                        Box(Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .onFocusChanged {
+                                inPanel = it.hasFocus
+                                if (it.hasFocus) railOpen.value = false
+                            }
+                            .focusGroup()) {
+                            val right = shown.takeIf { it.ready() && Tuning.on("pane") }
+                            if (right != null) key(right) {
+                                when (right) {
+                                    Section.PLAYBACK -> PlaybackPanel(panelFirst, lookRow = lookRow,
+                                        lookVersion = lookVersion, onLook = { subtitleLook = true })
+                                    Section.HOME -> HomePanel(panelFirst, onMoving = { panelMoving = it },
+                                        onResumen = onResumen, onCity = { from -> cityAsk = from })
+                                    Section.SERVICES -> ServicesPanel(panelFirst)
+                                    Section.TRAKT -> TraktPanel(panelFirst,
+                                        onAsk = { ask, from -> traktAsk = ask to from })
+                                    Section.APPS -> AppsPanel(panelFirst, onMoving = { panelMoving = it },
+                                        onAsk = { asking = it })
+                                    Section.LOOK -> AspectPanel(onLook, panelFirst)
+                                    Section.REST -> RestPanel(panelFirst, onReposo = { from -> reposoFrom = from })
+                                    Section.SOUND -> SoundPanel(panelFirst)
+                                    Section.GAMES -> GamesPanel(panelFirst)
+                                    Section.PHONE -> PhonePanel(panelFirst)
+                                    Section.ANDROID -> AndroidPanel(panelFirst)
+                                    Section.SETUP -> com.vesper.tv.setup.SetupPanel(panelFirst,
+                                        onAgain = { from -> setupAsk = from })
+                                    Section.ABOUT -> AboutPane()
+                                }
                             }
                         }
+                        HelpBar()
                     }
-                    HelpBar()
                 }
             }
             if (subtitleLook || pageStays) SubtitleLookPage(shown = { 1f - sheet.value }, open = subtitleLook, onClose = {
@@ -416,7 +433,7 @@ private fun Rail(shown: Section, rows: Map<Section, FocusRequester>, railOpen: M
             Column(Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .fadingEdges(railScroll, 24.dp)
+                .then(if (Tuning.on("railfade")) Modifier.fadingEdges(railScroll, 24.dp) else Modifier)
                 .verticalScroll(railScroll)
                 .padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 20.dp)
                 .focusGroup()) {

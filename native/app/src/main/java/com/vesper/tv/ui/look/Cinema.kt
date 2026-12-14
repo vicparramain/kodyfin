@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import com.vesper.tv.Tuning
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -243,7 +244,10 @@ fun SpotDots(count: Int, index: Int, modifier: Modifier = Modifier, run: () -> F
     if (count < 2) return
     val accent = LocalLook.current.accent
     val window = SpotDotsWindow.of(count, index)
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    // A layer of their own (the bench's "dotlayer" off: none): a step of the fill, ten times a second at most, marks their
+    // few pixels to draw again, not all the node they would lie in, and the TV redraws only those (partial updates)
+    Row(modifier.then(if (Tuning.on("dotlayer")) Modifier.graphicsLayer {} else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         for (pick in window) {
             val on by animateFloatAsState(if (pick == index) 1f else 0f, tween(Cinema.FADE_MS, easing = Motion.Decelerate), label = "dot")
             val side = if (SpotDotsWindow.edge(window, count, pick)) 7 else 10

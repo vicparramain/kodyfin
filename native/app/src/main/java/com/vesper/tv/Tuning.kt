@@ -7,7 +7,12 @@ package com.vesper.tv
  *
  * Off, these bring back what a frame cost before 14 December 2026, to measure each saving on the TV: "bare" the
  * window's own ground, "groundless" Inicio's ground under its artwork, "sheen" the glass's sheen drawn live,
- * "pagefade" a page's fade through a full-screen buffer, "dimfilter" a sheet's dim as a layer of its own.
+ * "pagefade" a page's fade through a full-screen buffer, "dimfilter" a sheet's dim as a layer of its own, "stillglass"
+ * Ajustes' glass drawn live in every frame, "dotlayer" Inicio's dots drawn in the node they lie in. And to leave a piece
+ * out, to measure what it costs: Ajustes' "artunder" (the artwork under the sheet), "sheetglass" (the sheet's glass),
+ * "railfade" (the rail's fading ends and their layer) and "pane" (the pane's rows). The dev provider's "tuning" sets
+ * them while Vesper runs: a screen takes them as it is next composed (Ajustes each time it opens), with no restart of
+ * the one on show.
  */
 object Tuning {
     @Volatile
