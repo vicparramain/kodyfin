@@ -126,11 +126,21 @@ title's page, under its facts, the begun bar (`BegunBar`, 260 x 6).
 ## 5. Actions
 
 - Actions show as buttons in the row whenever they fit. A «Más» button with room to spare is not allowed.
-- Main actions are text pills, 68 high (`ActionPill`): Reproducir, Mi lista, Ver tráiler…
-- The rest are round pills of 68 with an icon (`RoundAction`). Their name shows under them while they have the focus.
+- Every button is a pill of 68 with its icon and its word (`ActionPill` on a page, `GlassButton` over the video):
+  Reproducir, Mi lista, Ver tráiler, Desde el principio, Valorar, Audio y subtítulos, Pausa, Reparto… The one that
+  plays is `primary`; one whose mark is given (Vista, a rating) is `on`, lighter. The household, 14 December 2026:
+  round icons beside pills with words read as two apps («veo botones con solo iconos y otros con icono y texto»).
+- Round, with no word, are only:
+  - the top bar's three buttons (Buscar, Mi lista, Ajustes), every screen's same three;
+  - the music's controls (`RoundAction`: previous, play, next, stop, Me gusta), whose name shows under them on focus,
+    as a player's controls are everywhere;
+  - the end panel's three ratings, each with its word under it, always shown.
+- A row of pills that may not fit scrolls along with the focus and fades at its edges (the player's, `fadingEdges`).
 - A menu is only for:
   - choices that belong together (Valorar's three, a series' watched marks);
   - a card's menu, which OK held opens (`CardMenu`, Vesper Home's GlassMenu).
+- Every choice in a menu carries its icon before its word (`DialogChoice.icon`; a card's from `Choice.icon()`):
+  Valorar's 👎 👍 ❤, Reproducir's play, Mi lista's heart, Marcar como vista's tick…
 - A button never covers its neighbour when it grows. Buttons in one row are the same height.
 - A choice among a few (a season, a filter, a group of channels, a tab, an order) is a chip of 52 (`SelectChip`): the
   chosen one lighter, never ringed in the accent (a second ring read as a second focus in Mono); the focus is the
@@ -181,6 +191,7 @@ One set of motions (`Motion`), the same kind of change feeling the same on every
 | Zoom: cards and round pills | .06 |
 | Zoom: text pills and chips | .04 |
 | Zoom: rows | .025 |
+| An edge (`bumps`, `edgeBumps`) | the focused piece 6 dp toward the key in 70 ms and back in 140 ms; none with Menos animaciones |
 | A page opening (`PageHost`, MainActivity) | a fade of 320 ms over the page under it, which goes on drawing until the new one is whole |
 | A page closing (Back) | a fade of 240 ms over the page under it, which draws again at once and takes the focus back where it was |
 | A sheet opening (Ajustes) | the page's fade, as it grows from .94 |
@@ -190,6 +201,8 @@ One set of motions (`Motion`), the same kind of change feeling the same on every
 A page never opens over the bare ground: its artwork fades in over the picture that was on the screen (`HeroBackdrop`'s start), and what comes after the page has shown (a row, the director's pill, Próximamente's line, a pill) fades in where it stands, never moving what is already there. Before the page shows, OK picks nothing on it.
 
 Text is drawn for motion everywhere (`TextMotion.Animated`, in `manrope` and the few styles made apart): every piece grows as it takes the focus, and text drawn for standing still snapped each glyph to a whole pixel at each step of the zoom, so the letters jumped about one by one (the household, 13 December 2026).
+
+An arrow that finds nothing that way bumps the focused piece toward it, on every screen and in every direction, as Inicio's rows do at their ends (the household, 13 December 2026: «el efecto de rebote en los bordes de las cosas que hay en Inicio no está en el resto de la aplicación»). The app's root asks the focus to move (`edgeBumps`, ui/look/Bump.kt); where it cannot, the focused piece bumps. Each of the kit's pieces takes part through its shared press (`press`, `pressed`), and a piece made apart adds `.bumps()` before its focus target. A row's ends that keep the focus in the row bump themselves (`nudge`); a screen's own stop bumps with `EdgeBump.bump` (Left on Ajustes' rail).
 
 Menos animaciones keeps the ring and drops the zooms and rises. Nothing moves or scrolls by itself, except:
 - Inicio's carousel. Its active dot fills as its time runs, and each pick has its own dot.

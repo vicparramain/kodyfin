@@ -5576,6 +5576,39 @@ What to see on the TV, in order:
     the episodes panel fades at its edges.
 12. Ajustes › Inicio › Menos animaciones on: no zooms and no glides, the fades stay. Then off again.
 
+## One kind of button, icons in menus, the bump at every edge (14 December 2026: built, not yet seen on the TV)
+
+After the coherence pass the household found it uneven: «el botón de valorar no ofrece iconos solo texto», «el efecto de
+rebote en los bordes de las cosas que hay en Inicio no está en el resto de la aplicación», a flash in Ajustes going back
+to the rail, and «veo botones con solo iconos y otros con icono y texto». One rule each, app-wide (look.md, rules 5
+and 9):
+
+- **Buttons: an icon and a word.** The ficha's round actions (Desde el principio, Vista, Valorar, Elegir versión, Plan de
+  maratón, Avísame), Juegos' (Desde el principio, Eliminar) and Música's (Aleatorio, Artista, Mi lista) are action pills
+  now, a given mark lighter (`ActionPill`'s `on`). The player's pills all have their word: Pausa, Audio y subtítulos,
+  Episodios, Información, Reparto, ¿Qué me he perdido?; their row scrolls with the focus and fades at its edges when it
+  does not fit. A reminder's Ahora no has its icon. Round with no word stay only the top bar's three buttons and the
+  music's controls; the end panel's ratings keep their word under them.
+- **Menus: every choice with its icon** (`DialogChoice.icon`): Valorar's three with their thumbs and heart, the watched
+  marks with a tick or an eye, every card's menu (`Choice.icon()`: Reproducir, Mi lista, Ocultar, Mover…), the sleep
+  timer's, Todas las apps'.
+- **The bump at every edge** (ui/look/Bump.kt): an arrow that finds nothing that way bumps the focused piece 6 dp toward
+  it and back, on every screen and in every direction: pills, cards, chips, Ajustes' rows (Left on the rail too), the
+  player's pills and panels, menus, Buscar's keys, the clock's capsule. The app's root asks the focus to move and, where
+  it cannot, the focused piece bumps; the key then goes on as before. Menos animaciones keeps the stop alone.
+- **Ajustes' flash**: going back from the options to the rail, the section's row lost its mark for a frame before its
+  focus came (the mark was drawn only while the focus was in the panel). The mark now stays and the focus grows over it.
+
+What to see on the TV, in order:
+1. A film's page: the pills in one line, each with its icon and word; Valorar: its menu with 👎 👍 ❤ before the words.
+2. Left on the page's first pill: it bumps left and comes back. Right on the last: it bumps right.
+3. OK held on a card in Inicio: every choice of its menu with its icon; Up on the first choice: it bumps up.
+4. Ajustes: Left on the rail: the row bumps; Right into the options, then Back to the rail: no flash, the row keeps its
+   mark as the focus comes.
+5. The player: the pills all with words (Pausa, Audio y subtítulos, Episodios, Información, Reparto, ¿Qué me he
+   perdido?); Left on Pausa: it bumps; Right to the last pill, then Right again: it bumps.
+6. Ajustes › Inicio › Menos animaciones on: Left on the rail stops without the bump. Then off again.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's
