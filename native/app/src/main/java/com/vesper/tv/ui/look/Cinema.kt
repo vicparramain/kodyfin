@@ -121,16 +121,16 @@ object Cinema {
     const val CW_H = 144
 
     /**
-     * V.switchOn: the fill of a switch that is on, clearly a colour. The accent made vivid; for a white or grey accent
-     * the theme's; and when that is grey too (Mono), Ember's orange.
+     * V.switchOn: the fill of a switch that is on. The accent made vivid; for a white or grey accent the theme's; and when
+     * that is grey too (Mono), the accent itself, Mono's light grey: Vesper Home's Ember orange there read as another
+     * theme's (the household, 14 December 2026: «el switch del tema mono se queda en ember»). On, its dark knob on the
+     * light fill still tells it from off, a light knob in an empty rim.
      */
     fun switchOn(accent: Color, theme: Color): Color = when {
         colourful(accent) -> vivid(accent)
         colourful(theme) -> vivid(theme)
-        else -> EMBER
+        else -> accent.copy(alpha = 1f)
     }
-
-    private val EMBER = Color(0xFFFFA45C)
 
     /** Has a colour to speak of, not a white or a grey (V.colourful): HSV saturation at least 0.1. */
     private fun colourful(c: Color): Boolean {
@@ -144,7 +144,8 @@ object Cinema {
         var g = c.green
         var b = c.blue
         var max = maxOf(r, g, b)
-        if (max <= 0f) return EMBER
+        // Only a colour with some colour comes here (colourful): never black
+        if (max <= 0f) return c
         if (max < .85f) {
             val f = .85f / max
             r *= f; g *= f; b *= f

@@ -93,6 +93,7 @@ import com.vesper.tv.ui.look.glass
 import com.vesper.tv.ui.look.innerRing
 import com.vesper.tv.ui.look.nudge
 import com.vesper.tv.ui.look.pressed
+import com.vesper.tv.ui.look.reachPast
 import com.vesper.tv.ui.look.rememberKeepRoom
 import com.vesper.tv.ui.look.rimmed
 import kotlinx.coroutines.Dispatchers
@@ -417,9 +418,13 @@ private fun DockOrder(apps: List<AllApp>, moving: String?, accent: Color, reques
             BasicText(stringResource(if (moving != null) R.string.all_apps_dock_moving else R.string.all_apps_dock_hint),
                 Modifier.padding(start = 24.dp), style = if (moving != null) Type.hint.copy(color = accent) else Type.hint, maxLines = 1)
         }
-        // The chips keep a little room round the focused one as they slide along (the list's KeepRoom, its own)
-        CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom(CHIP_ROOM.dp, list = rowState)) {
-        LazyRow(state = rowState, contentPadding = PaddingValues(start = 4.dp, top = 16.dp, end = 32.dp, bottom = 4.dp),
+        // The chips keep a little room round the focused one as they slide along (the list's KeepRoom, its own). The row
+        // reaches past its edges into the card's margin, as far as its padding grows, so the chips stay where they were and
+        // the first one, grown with the focus and bumping at Left, is never cut by the row (the household, 14 December
+        // 2026: «el primer elemento seleccionado tiene un recorte y también en el efecto rebote»)
+        CompositionLocalProvider(LocalBringIntoViewSpec provides rememberKeepRoom((CHIP_ROOM + CHIP_REACH).dp, list = rowState)) {
+        LazyRow(state = rowState, modifier = Modifier.reachPast(CHIP_REACH.dp, 0.dp),
+            contentPadding = PaddingValues(start = (4 + CHIP_REACH).dp, top = 16.dp, end = (32 + CHIP_REACH).dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             itemsIndexed(apps, key = { _, app -> "chip-" + app.packageName }) { index, app ->
                 DockChip(app, lifted = moving == app.packageName, accent, onFocused = onFocused,
@@ -453,6 +458,12 @@ private fun DockOrder(apps: List<AllApp>, moving: String?, accent: Color, reques
 
 /** Room left round the dock's focused chip as its row slides. */
 private const val CHIP_ROOM = 40
+
+/**
+ * How far the dock's row reaches past its edges into the card's margin (28): a chip up to 300 wide grows 9 at each side
+ * with the focus ([Motion.ZOOM_CARD]) and bumps 6 more at the row's ends, where the row's own padding left 4.
+ */
+private const val CHIP_REACH = 14
 
 /**
  * A chip of the dock's card (AllAppsActivity.rebuildDockStrip): the app's icon and name, at rest a faint fill in a light
