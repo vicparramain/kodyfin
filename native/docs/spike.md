@@ -5675,7 +5675,7 @@ What to see on the TV, in order:
    second and GPU per frame for each switch, against all the old ways together (`--es off
    bare,groundless,sheen,pagefade,dimfilter`).
 
-## Ajustes composed ahead (14 December 2026: built, not yet seen on the TV)
+## Ajustes composed ahead (14 December 2026: on the TV, measured)
 
 Measured on the TV (c43722b3; HWUI's frame stats, atrace): each move along Ajustes' rail, and its opening, stopped the
 main thread for 100 to 200 ms while the section's pane was composed (Reposo about 170 ms: 168 ms of a 205 ms frame in
@@ -5700,15 +5700,29 @@ What changed (look.md, rule 13):
 On the PC, after each key along the rail: its own frame composed 3 to 14 ms before, 0.3 to 0.5 now; the worst frame
 0.5 to 2.8 ms, as the panes come a piece at a time.
 
+Measured on the TV (08f311c7, installed 14 December 2026 at 16:08; HWUI's raw frame stats and atrace, as before; Ajustes
+opened from the gear on Pantalla y aspecto, two rows up and back, six rows down at once and back, as a held arrow):
+- **A key at a time along the rail:** the main thread's longest frame 8 to 13 ms (137 to 190 before); the longest wait
+  between two frames 33 to 50 ms (100 to 150 before); the main thread quiet again, the pane whole, about 0.2 s after
+  the key (0.25 to 0.4 s before, most of it one stop).
+- **Held (six keys at once):** the longest frame 10 to 17 ms, waits of 33 to 67 ms at most; the pane whole 0.25 s after
+  the last key, on the right section (captures).
+- **The render thread and the GPU** as before: about 16 ms of issuing and 9 ms of GPU after the swap a frame, pipelined,
+  so the ring moves at 60 frames a second most of the time.
+- **The opening is what is left:** one 97 ms frame of the main thread as the sheet comes, its pane composed with it
+  (before, 61 ms, then a 201 ms stop in the middle of the sheet's rise); the rise itself runs at 20 to 30 frames a
+  second, the render thread issuing 30 to 60 ms a frame as the glass is drawn the first time.
+- Android's pages read as Ajustes opened: 8 of 8 in 11 ms. No crash.
+
 What to see on the TV, in order:
 1. Ajustes, then Down and Up along the rail, a key at a time and held: the ring moves without stops, and each section's
-   pane comes whole, with its name, a moment after the focus rests on it.
+   pane comes whole, with its name, a moment after the focus rests on it. Seen in the bench's captures.
 2. Right on a section just reached: in, to its first row, as before.
 3. Inicio's section: its rows with their switches, and Mover (Up and Down carry the row, OK leaves it, Back puts it
    back), as before.
 4. Ajustes de Android: its pages, as before.
-5. The bench (`tvajustes.py` in the session's scratch, or by hand): `dumpsys gfxinfo com.vesper.tv framestats` over
-   the moves, no frame of the main thread over about 30 ms.
+5. The bench (`tvahead.py` in the session's scratch, or by hand): `dumpsys gfxinfo com.vesper.tv framestats` over
+   the moves, no frame of the main thread over about 30 ms. Done: 17 ms at most.
 
 ## Limits worth knowing
 
