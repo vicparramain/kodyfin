@@ -188,8 +188,9 @@ internal class Controls(val playback: Playback, private val scope: CoroutineScop
     var countdownTotal by mutableIntStateOf(playback.settings.countdown.seconds)
     var countdown by mutableIntStateOf(countdownTotal)
     /**
-     * The card counts down: a countdown set, and at credits a sure mark no earlier than 5 minutes before the end
-     * (SkipPlans.counts, Kodyfin's); otherwise it only says what comes, and the next episode follows at the end.
+     * The card counts down: a countdown set, and at credits no earlier than 5 minutes before the end a sure mark, or a
+     * probable one with no room for a scene after it (SkipPlans.counts); otherwise it only says what comes, and the next
+     * episode follows at the end.
      */
     var counting by mutableStateOf(false)
     /** A part just skipped by itself: "Intro saltada" offers it back for 5 s of playback. */
@@ -706,7 +707,8 @@ internal fun PlayerControls(playback: Playback, rest: FocusRequester, covered: B
         if (playback.paused) controls.pauseScreen = true
     }
     // The card counts its seconds of playback down (a pause holds it), then the next episode plays; Sin cuenta
-    // atrás (Ajustes) waits for a choice, and credits not surely marked let the episode end first (Controls.counting)
+    // atrás (Ajustes) waits for a choice, and credits that may have a scene after them let the episode end first
+    // (Controls.counting)
     LaunchedEffect(cardShown, asking, controls.counting) {
         if (!cardShown || asking || !controls.counting) return@LaunchedEffect
         controls.countdown = controls.countdownTotal
@@ -1387,7 +1389,7 @@ private fun AnimatedVisibilityScope.NextCard(controls: Controls, playback: Playb
                 }
                 val eyebrow = when {
                     asking -> stringResource(R.string.player_still_there)
-                    // Sin cuenta atrás, or credits not surely marked: the card only says what comes
+                    // Sin cuenta atrás, or credits that may have a scene after them: the card only says what comes
                     !controls.counting -> stringResource(R.string.player_next_episode)
                     else -> stringResource(R.string.player_next_in, controls.countdown)
                 }

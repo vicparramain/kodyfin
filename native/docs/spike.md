@@ -3977,9 +3977,11 @@ never waits: the skip, the bar's marks, the card and the end panel follow the pl
 - A chapter picked in Capítulos where an opening or a recap starts, whichever source marks it, is reached as by a seek:
   its button, never a skip by itself.
 - The card comes at the credits, as before, but never over a scene after them: it waits for the credits after the scene,
-  or does not come (the next episode then plays at the end). It counts down only at sure credits at most 5 minutes
-  before the end; at probable ones it says Siguiente episodio with no count, and the next episode plays at the end, as
-  with Ver créditos. With no credits mark it is as before (30 s before the end, counting).
+  or does not come (the next episode then plays at the end). It counts down at credits at most 5 minutes before the end:
+  sure ones, and since 16 December probable ones of the file or a database that leave 20 s of picture after them at
+  most (no room for a scene). At other probable ones (an anime's ending, its epilogue after it) and at the series'
+  guess it says Siguiente episodio with no count, and the next episode plays at the end, as with Ver créditos. With no
+  credits mark it is as before (30 s before the end, counting).
 - Sure credits count the title watched from their start (the report says its end), now from the databases too.
 - The end panel: sure credits say where they start; a probable mark from a database counts only near the dialogue's last
   line (from a second before it to 2 minutes after), or anywhere in the last 12 % when the dialogue cannot be read.
@@ -3994,6 +3996,20 @@ never waits: the skip, the bar's marks, the card and the end panel follow the pl
 - What changed:
   - Credits and previews may now run up to 90 s past the end, and are cut there.
   - A probable mark's end never makes a scene. Up to 90 s of picture after it is slack. With more, and nothing naming a scene, the mark is dropped.
+
+**16 December 2026: the card's countdown** (built, not yet seen on the TV). The household: «El skip credits sale, pero
+no tiene cuenta atrás, aunque esté configurado».
+- What happened: the same episodes as on 13 December. Their credits are TheIntroDB's from a release 26 s longer, cut at
+  the file's end: a probable mark, and the card counted down only at sure ones, so it said Siguiente episodio alone.
+- What changed (`SkipPlans.counts`): probable credits of the file or a database count down too when they leave 20 s of
+  picture after them at most, as little as sure credits leave before a scene: nothing can follow them but the end.
+  - With more after them it may be another release's slack or an epilogue (an anime's scene after its ending), which
+    a countdown would skip: there the card still only says what comes, and the next episode plays at the end.
+  - The series' guess (its other episodes' credits) says nothing of what follows it: no count either.
+  - What is left: a probable mark whose start comes early (a file longer than the database's release, the difference
+    at its start) brings the card, and now its count, a few seconds before the credits; Ver créditos stops it.
+- What to see on the TV: one of those episodes, at the credits: the card says Siguiente episodio en 10 s (Ajustes'
+  value), its line grows, a pause holds it, and the next episode plays when it ends; Ver créditos puts it away.
 
 **The Guard** lets each database's one read through and nothing else to their hosts: GET, HTTPS, the one route, with
 the query names Vesper sends. `python -I native/tools/check_routes.py --segments` checks each route, its parameters and
@@ -4020,8 +4036,9 @@ answered 200); the full run checks them with the rest. Ajustes › Acerca de nam
    sola al ver seguidos, after one press the next episode's opening from the same source skips by itself.
 4. An anime episode, once the daily work has run since the install: `aniskip found N` or `aniskip none` in the line.
 5. Past the middle, `segments: ahead: …` once; the next episode then starts with `segments: plays: all kept`.
-6. The card: at sure credits it counts down as before; at probable ones it says Siguiente episodio with no count, and the
-   next episode plays at the end. An episode with a scene after its credits: no card over the scene.
+6. The card: at sure credits it counts down as before, and at probable ones that run to the end (16 December); at
+   probable ones with more than 20 s after them it says Siguiente episodio with no count, and the next episode plays
+   at the end. An episode with a scene after its credits: no card over the scene.
 7. A film IntroDB knows a scene after the credits of: the end panel steps aside for it.
 8. The same episode again: `all kept`, no requests (for 30 days; 3 days where nothing was found, an hour after a
    failure).
@@ -4030,8 +4047,8 @@ answered 200); the full run checks them with the rest. Ajustes › Acerca de nam
     Saltar intro offered, never skipped by itself.
 11. With the household's OK (the TV writes for real): an episode they are watching anyway, stopped in its sure credits,
     shows as watched in Jellyfin.
-12. An episode whose database knows another release (the log's `credits theintrodb?`): at the credits, the card says
-    Siguiente episodio, with no count.
+12. An episode whose database knows another release (the log's `credits theintrodb?`), its credits running to the end:
+    at the credits, the card counts down (16 December, below).
 
 ## Pódcasts (10 December 2026: built, not yet seen on the TV)
 

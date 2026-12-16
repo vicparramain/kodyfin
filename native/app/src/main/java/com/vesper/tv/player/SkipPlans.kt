@@ -26,7 +26,8 @@ data class SkipPlan(val segments: List<Segment> = emptyList(), val scene: Span? 
  *   TheIntroDB with the release matched (its group's length within 3 s of the file) and two or more submissions; from
  *   AniSkip with the episode's length within 3 s; or when two sources agree (within 2 s at both ends; credits at their
  *   start, keeping the longest end). Anything else is probable, and only sure marks act by themselves: a part skipped
- *   alone, the card's countdown, the credits that count a title watched.
+ *   alone, the credits that count a title watched; the card's countdown too, unless probable credits leave no room for
+ *   a scene after them ([counts]).
  * - Plausibility: a mark that cannot be right is dropped (an intro under 10 s or over 3 minutes, a recap over 4, either
  *   in the last 40 %, credits under 10 s, anything past the file's end). Credits and previews run to their release's end:
  *   another release a little longer than the file puts their end past it, and they are cut there instead.
@@ -312,14 +313,22 @@ object SkipPlans {
     }
 
     /**
-     * Whether the card counts down: at credits it only does on a sure mark no earlier than 5 minutes before the end
-     * (Kodyfin's Session.counting), as a probable one may sit tens of seconds off and the count would cut the episode;
-     * without a credits mark Vesper's own card (a preview's, or 30 s before the end) counts as it always has.
+     * Whether the card counts down: at credits no earlier than 5 minutes before the end (Kodyfin's Session.counting),
+     * on a sure mark, or on a probable one of the file's or a database's that leaves no room for a scene after it, 20 s
+     * of picture at most, as little as sure credits leave before one (the household, 16 December 2026: the card came with
+     * no countdown at another release's credits, cut at the file's end). More picture after probable credits may be that
+     * release's slack or an epilogue (an anime's scene after its ending), and the series' guess says nothing of what
+     * follows it: there the card only says what comes, and the next episode plays at the end. Without a credits mark
+     * Vesper's own card (a preview's, or 30 s before the end) counts as it always has.
      */
     fun counts(plan: SkipPlan, lengthMs: Long): Boolean {
         val at = cardAt(plan, lengthMs) ?: return false
         val credits = credits(plan, lengthMs) ?: return true
-        return credits.sure && at >= lengthMs - COUNT_FROM_END_MS
+        if (at < lengthMs - COUNT_FROM_END_MS) return false
+        if (credits.sure) return true
+        // The card waits at the credits after a scene where there is one: what follows those matters
+        val end = plan.tail?.untilMs ?: credits.endMs
+        return credits.source != SegmentSource.SERIES && lengthMs - end <= SCENE_MS
     }
 
     /** Where a title counts watched: its sure credits' start (the reports then say its end, ReportRules.stoppedTicks). */
