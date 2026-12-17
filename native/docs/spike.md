@@ -4620,6 +4620,13 @@ Mostrar alquiler y compra, a title put aside). A service's card in the hero: its
 martes 15» or «Estreno · llega el 15 de enero»; the poster's chip a film's day alone; the clock's notice «Hoy se
 estrena «X»»; the screensaver's agenda leaves films out. Shots: `inicio-proximamente` (`fila`, `servicio`, `estreno`).
 
+**17 December 2026: the day on each card again** (built, not yet seen on the TV). The household: «en Próximos no me
+salen fechas». The days were there, but only in the spotlight's words over the focused card: Inicio's redo on 13
+December (dff7a740) took the posters' chips away with the tvOS cards, Próximamente's day with them. Each card of the
+row carries it again, one chip low on its left (look.md: words on a picture are one chip): «T2 · E7 · 18 DIC», «T3 ·
+MAÑANA», «HOY», a film's day alone, a season with no day yet its number alone (`ComingChip`, ui/InicioShelf.kt). On
+the TV: Inicio's Próximamente, each card with its day, the focused one's said whole over it as before.
+
 ## Titles without a picture (10 December 2026: built, not yet seen on the TV)
 
 The household's report: some titles had no cover and showed as a dark card with nothing to say what they were. Where

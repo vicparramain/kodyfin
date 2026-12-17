@@ -420,10 +420,12 @@ internal object Fakes {
                 "victoria que nadie presenció, y los cronistas discuten quién firmará la mentira."),
             finisterre.started(0.8f, 19).landscape(), mendieta.episode(5, 1, "Mudanza").copy(overview = null))
             .mapIndexed { index, title -> title.copy(activity = PLAYED_AT - index * 10_000L) }
-        // A series the household is up to date on is watched until its next episode comes (Jellyfin's every episode played)
-        val upcoming = listOf(ciudad.copy(coming = Coming(2, 1, LocalDate.of(2027, 2, 12).toEpochDay())),
-            hoshikaze.copy(coming = Coming(2, 9, LocalDate.of(2026, 12, 14).toEpochDay())),
-            mendieta.copy(coming = Coming(6, 1, null)), aurora.copy(coming = Coming(2, 5, LocalDate.of(2026, 12, 10).toEpochDay())))
+        // A series the household is up to date on is watched until its next episode comes (Jellyfin's every episode played).
+        // Days from today, so that each card's chip always has its day: fixed days went by and took the chips' days with them
+        val today = LocalDate.now()
+        val upcoming = listOf(ciudad.copy(coming = Coming(2, 1, today.plusDays(57).toEpochDay())),
+            hoshikaze.copy(coming = Coming(2, 9, today.plusDays(2).toEpochDay())),
+            mendieta.copy(coming = Coming(6, 1, null)), aurora.copy(coming = Coming(2, 5, today.plusDays(9).toEpochDay())))
             .map { it.asWatched() }
         // The day's AI pass (DailyKeeper.ai, with a Gemini key): the picks' reasons, Elegidas para ti and a themed
         // row, each in its place among the others as Server.inicio puts them, none of Top 10's or Porque viste's

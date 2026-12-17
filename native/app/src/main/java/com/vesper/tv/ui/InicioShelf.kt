@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
@@ -60,7 +61,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.vesper.tv.R
 import com.vesper.tv.Tuning
+import com.vesper.tv.daily.ComingDay
+import com.vesper.tv.daily.Upcoming
 import com.vesper.tv.jellyfin.AppCard
+import com.vesper.tv.jellyfin.Coming
 import com.vesper.tv.jellyfin.InicioRows
 import com.vesper.tv.jellyfin.Kind
 import com.vesper.tv.jellyfin.LiveMark
@@ -95,6 +99,7 @@ import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.nudge
 import com.vesper.tv.ui.look.pressed
 import com.vesper.tv.ui.look.RowHeading
+import java.time.LocalDate
 
 /**
  * How a row of Inicio shows as one of Vesper Home's shelves (HomeActivity's shelves box): Seguir viendo as its continue
@@ -310,6 +315,7 @@ private fun TitleShelfCard(row: MediaRowData, title: Title, live: LiveNow?, now:
         onFocused = onFocused) {
         ShelfPicture(shelfArt(row, title), Server.LANDSCAPE_W, Server.LANDSCAPE_H, Modifier.matchParentSize(), coverOf(title))
         CardCorner(title, seen = row.key != InicioRows.UPCOMING)
+        if (row.key == InicioRows.UPCOMING) title.coming?.let { ComingChip(it) }
     }
 }
 
@@ -332,6 +338,7 @@ private fun PosterShelfCard(row: MediaRowData, title: Title, modifier: Modifier,
         Box(Modifier.size(POSTER.w.dp, POSTER.h.dp).clip(RoundedCornerShape(POSTER.radius.dp)).background(surface)) {
             ShelfPicture(title.art, Server.POSTER_W, Server.POSTER_H, Modifier.matchParentSize(), coverOf(title))
             CardCorner(title, seen = row.key != InicioRows.UPCOMING)
+            if (row.key == InicioRows.UPCOMING) title.coming?.let { ComingChip(it) }
             if (progress > 0f) CardBar(progress)
         }
     }
@@ -487,6 +494,38 @@ private fun BoxScope.CardCorner(title: Title, seen: Boolean) {
         mark != null -> ServiceMark(mark.logo, mark.serviceName, Modifier.padding(start = 10.dp, top = 10.dp))
         seen && Seen.of(title) -> Spacer(Modifier.padding(start = 10.dp, top = 10.dp).size(28.dp).drawBehind { seenTick() })
     }
+}
+
+/**
+ * When what a card of Próximamente brings comes, low on its picture, one chip (look.md: words on a picture): "T2 · E7 ·
+ * 16 DIC", "T3 · MAÑANA", "HOY", a film's day alone, a season with no day yet its number alone. The household, 17 December
+ * 2026: «en Próximos no me salen fechas»; the chip had gone with the tvOS cards on 13 December, the day left only in the
+ * spotlight's words over the focused card, which still say it whole.
+ */
+@Composable
+private fun BoxScope.ComingChip(coming: Coming) {
+    val words = comingChip(coming) ?: return
+    ArtChip(words, Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 10.dp))
+}
+
+/** The chip's words: the season ("T3") or the episode ("T2 · E7"), then the day (hoy, mañana, 16 dic, 2027); null for neither. */
+@Composable
+private fun comingChip(coming: Coming): String? {
+    val numbers = when {
+        coming.season <= 0 -> null
+        coming.opensSeason -> stringResource(R.string.upcoming_chip_season, coming.season)
+        else -> stringResource(R.string.season_episode, coming.season, coming.episode)
+    }
+    val months = stringArrayResource(R.array.months_short)
+    val day = when (val spoken = Upcoming.spoken(coming.day, LocalDate.now().toEpochDay())) {
+        ComingDay.Today -> stringResource(R.string.upcoming_today)
+        ComingDay.Tomorrow -> stringResource(R.string.upcoming_tomorrow)
+        is ComingDay.Weekday -> stringResource(R.string.upcoming_chip_date, spoken.date.dayOfMonth, months[spoken.date.monthValue - 1])
+        is ComingDay.Date -> stringResource(R.string.upcoming_chip_date, spoken.date.dayOfMonth, months[spoken.date.monthValue - 1])
+        is ComingDay.Year -> spoken.year.toString()
+        ComingDay.Unknown -> null
+    }
+    return listOfNotNull(numbers, day).joinToString(" · ").takeIf { it.isNotEmpty() }
 }
 
 /** The watched tick on dark glass (the cards' .seen, smaller here): Iconos' check on a disc inside a faint rim. */
