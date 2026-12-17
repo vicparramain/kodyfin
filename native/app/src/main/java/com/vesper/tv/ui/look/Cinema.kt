@@ -552,8 +552,17 @@ internal fun DockTileFace(p: () -> Float, modifier: Modifier = Modifier, art: @C
             val s = zoom(Cinema.ZOOM, focus); scaleX = s; scaleY = s
         }
         .drawWithContent { drawContent(); cinemaRing(26.dp.toPx(), p()) }, contentAlignment = Alignment.Center) {
-        Box(Modifier.size(76.dp).graphicsLayer { alpha = .82f + .18f * p() }.clip(RoundedCornerShape(20.dp)), content = art)
-        Spacer(Modifier.size(76.dp).graphicsLayer { alpha = 1f - .6f * p() }.drawBehind {
+        // The picture dimmed at rest as a layer of its own, drawn once and laid down at its alpha: through the frame's
+        // own buffer, each tile cost the TV a pass of its own in every frame Inicio drew, thirteen at rest (the TV's
+        // trace, 14 December 2026: "alpha caused saveLayer 76x76"). The cap's two strokes take the alpha each
+        Box(Modifier.size(76.dp).graphicsLayer {
+            alpha = .82f + .18f * p()
+            if (Tuning.on("docklayer")) compositingStrategy = CompositingStrategy.Offscreen
+        }.clip(RoundedCornerShape(20.dp)), content = art)
+        Spacer(Modifier.size(76.dp).graphicsLayer {
+            alpha = 1f - .6f * p()
+            if (Tuning.on("docklayer")) compositingStrategy = CompositingStrategy.ModulateAlpha
+        }.drawBehind {
             val r = 20.dp.toPx()
             drawRoundRect(DOCK_CAP, cornerRadius = CornerRadius(r))
             innerRing(Cinema.edgeLight, r, 1.5.dp.toPx())

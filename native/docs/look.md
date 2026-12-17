@@ -263,11 +263,19 @@ to 80: 12 to 30 frames a second, which the household felt as heavy. So:
   step.
 - A layer of its own for what stays still while something on it moves (Ajustes' glass, Inicio's dots): drawn once,
   then only laid down.
+- What grows or shrinks with words on it is a layer of its own while it does (Ajustes' sheet, a dialog's card): drawn
+  live at a size that changes each frame, its words were drawn again at each size, the TV's glyph cache overflowing and
+  sent to the GPU anew in every frame of the rise (17 December 2026). A screen a page fades in or out over is a layer
+  too while it does (Inicio), drawn once rather than whole in every frame of the fade.
+- Never a piece faded through a buffer of its own in every frame (Android's "alpha caused saveLayer"): a piece with
+  an alpha takes it on its own draws (`ModulateAlpha`) or is a layer kept from frame to frame (`Offscreen`), as the
+  dock's tiles are.
 - Composing costs too, on the main thread: the Streamer composes about 33 times slower than this PC (Ajustes' panes took
   100 to 450 ms, 14 December 2026). A key composes again only what it changes (a rail's two rows, never the rail and its
   sheet: a piece reads the state it shows itself). What is too large for a frame is composed ahead, a piece at a time, in
   what the frames leave free (`AheadHost`), and shown whole when it is; nothing that waits on the device (Android's
   package manager, files) is read while composing. A piece it can pause between is a composable of its own: a list's
-  rows each one.
+  rows each one. A page whose opening is too large for a frame is composed ahead too, before it is asked for, where
+  the focus says it soon will be (Ajustes, while the focus rests on its button: `PageOpening`), and comes in whole.
 - To tell what a frame costs, the bench's switches (`Tuning`) leave a part out or bring the old way back, and the TV
   measures it (`dumpsys gfxinfo framestats`); what composing costs, `shots.py --cost` on the PC, piece by piece.

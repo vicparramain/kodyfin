@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
@@ -23,9 +24,10 @@ import kotlin.coroutines.resume
 
 /**
  * Which of several contents a place shows ([shown]), and which it should show next ([next]), composed ahead by [AheadHost].
+ * [composed] false: the first content too is composed ahead, and nothing shows until it is ([whole]).
  */
 @Stable
-class Ahead<T : Any>(first: T) {
+class Ahead<T : Any>(first: T, composed: Boolean = true) {
     /** What shows: [first], then each [next] once it is composed whole. */
     var shown by mutableStateOf(first)
         internal set
@@ -35,7 +37,26 @@ class Ahead<T : Any>(first: T) {
 
     /** Finish [next] at once, whatever it costs, as OK asks to go in. */
     var hurry by mutableStateOf(false)
+
+    /** Whether [shown] has been composed: at first, only where the first content was not to be composed ahead. */
+    var whole by mutableStateOf(composed)
+        internal set
 }
+
+/**
+ * A page as it opens (MainActivity's PageHost), for a page composed ahead (look.md 13): [warm] while it is composed before it
+ * is opened (Ajustes, while the focus rests on its button), nothing of it showing and the focus kept out; [whole] once the
+ * page says it is composed whole, and it comes in only then. A page composed as it opens, as most are, is whole from the
+ * start and says nothing.
+ */
+@Stable
+class PageOpening(ahead: Boolean = false) {
+    var warm by mutableStateOf(false)
+    var whole by mutableStateOf(!ahead)
+}
+
+/** The page being composed's [PageOpening]; outside a page (the PC's shots), one opened and whole. */
+val LocalPageOpening = staticCompositionLocalOf { PageOpening() }
 
 /**
  * The place that shows [ahead]'s content, the next one composed a piece at a time (look.md 13). Composing a whole pane in one
@@ -66,7 +87,7 @@ fun <T : Any> AheadHost(ahead: Ahead<T>, content: (T) -> (@Composable () -> Unit
 
     LaunchedEffect(ahead) {
         snapshotFlow { ahead.next }.collectLatest { next ->
-            if (next == ahead.shown) {
+            if (next == ahead.shown && ahead.whole) {
                 ahead.hurry = false
                 return@collectLatest
             }
@@ -88,6 +109,7 @@ fun <T : Any> AheadHost(ahead: Ahead<T>, content: (T) -> (@Composable () -> Unit
                     for (index in 0 until whole.placeablesCount) whole.premeasure(index, constraints)
                 }
                 ahead.shown = next
+                ahead.whole = true
                 ahead.hurry = false
                 // The coming measure takes it from here
                 handle = null
@@ -99,9 +121,10 @@ fun <T : Any> AheadHost(ahead: Ahead<T>, content: (T) -> (@Composable () -> Unit
     }
     SubcomposeLayout(state, modifier) { constraints ->
         last[0] = constraints
-        // The first content too waits until what it shows has been read (Aplicaciones opened from Inicio's row)
+        // The first content too waits until what it shows has been read (Aplicaciones opened from Inicio's row), and until
+        // it is composed where it is composed ahead
         val key = ahead.shown
-        val placeables = if (ready(key)) subcompose(key, of(key)).map { it.measure(constraints) } else emptyList()
+        val placeables = if (ahead.whole && ready(key)) subcompose(key, of(key)).map { it.measure(constraints) } else emptyList()
         layout(constraints.maxWidth, constraints.maxHeight) { placeables.forEach { it.place(0, 0) } }
     }
 }

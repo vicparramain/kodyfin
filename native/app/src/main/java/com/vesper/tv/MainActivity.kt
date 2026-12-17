@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import com.vesper.tv.ui.look.pageFade
 import android.graphics.drawable.ColorDrawable
@@ -86,7 +87,12 @@ import com.vesper.tv.ui.MusicaScreen
 import com.vesper.tv.ui.LocalNowPlaying
 import com.vesper.tv.ui.capsuleKeys
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import com.vesper.tv.ui.AjustesOpening
+import com.vesper.tv.ui.look.LocalPageOpening
+import com.vesper.tv.ui.look.PageOpening
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -172,6 +178,12 @@ class MainActivity : ComponentActivity(), BenchHost {
 
     /** The page a new one took the place of, whole under it until the new one is ([PageHost]). */
     private var held by mutableStateOf<Entry?>(null)
+    /**
+     * Ajustes composed ahead while the focus rests on its button (AjustesOpening.near, look.md 13): over the stack, nothing of
+     * it showing and the focus kept out, a piece of it composed in each frame's spare time; OK on the button opens it at once
+     * ([goTo]). It goes as the focus leaves the button.
+     */
+    private var warm by mutableStateOf<Entry?>(null)
     /** One more for each page opened: each [Entry]'s own key, as the same title may open twice. */
     private var entries = 0L
     /** Inicio's way in for the focus, when a page closing over it has kept it ([PageHost]). */
@@ -323,6 +335,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                 window.setBackgroundDrawable(if (Tuning.on("bare")) null else ColorDrawable(getColor(R.color.brand_night)))
             }
             val frost = remember { Frost() }
+            LaunchedEffect(Unit) { keepAjustesWarm() }
             VesperTheme {
                 // The household's theme: Ajustes changes it, and every screen follows at once; the glass's frost
                 CompositionLocalProvider(LocalLook provides look, LocalFrost provides frost) {
@@ -351,7 +364,19 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     // until it is whole, then the pages closing as they fade out
                                     val drawn = held?.takeIf { pages.isNotEmpty() }?.let { pages.dropLast(1) + it + pages.last() } ?: pages
                                     val inicioHidden = over || drawn.any { it.opaque }
-                                    Box(Modifier.fillMaxSize().focusRequester(inicioFocus).coverable(inicioCovered)) {
+                                    // While a page comes in over Inicio, or goes, Inicio is a layer of its own: drawn
+                                    // once, then laid down under the page's fade, where it was drawn whole in every frame,
+                                    // its words with it (the TV, 14 December 2026: Ajustes' rise at 20 to 30 frames a
+                                    // second). The bench's "iniciolayer" off draws it live
+                                    val inicioUnder = (pages.isNotEmpty() || leaving.isNotEmpty()) && !inicioHidden &&
+                                        Tuning.on("iniciolayer")
+                                    Box(Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            compositingStrategy = if (inicioUnder) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                                        }
+                                        .focusRequester(inicioFocus)
+                                        .coverable(inicioCovered)) {
                                         CompositionLocalProvider(LocalCovered provides inicioHidden) {
                                             InicioScreen(focusStart, refresh, home = homePresses, onPlay = ::play, onOpen = ::open,
                                                 onPlace = ::goTo, onReady = { Out.ready("inicio") },
@@ -367,8 +392,10 @@ class MainActivity : ComponentActivity(), BenchHost {
                                     // Each page's glass has a frost of its own, from the screen's under it until its own
                                     // artwork comes (Frost.over)
                                     var under = frost
-                                    // The pages closing are drawn over the stack as they fade out (PageHost)
-                                    val stack = drawn + leaving
+                                    // The pages closing are drawn over the stack as they fade out (PageHost); Ajustes
+                                    // composed ahead lies on the stack, where it comes in as it opens, nothing of it
+                                    // showing until then
+                                    val stack = drawn + listOfNotNull(warm) + leaving
                                     stack.forEachIndexed { index, entry ->
                                         key(entry.id) {
                                             val going = entry in leaving
@@ -379,7 +406,7 @@ class MainActivity : ComponentActivity(), BenchHost {
                                             under = pageFrost
                                             PageHost(entry, going, Modifier.fillMaxSize().coverable(covered)) {
                                                 CompositionLocalProvider(LocalCovered provides hidden, LocalPlace provides placeOf(pages),
-                                                    LocalFrost provides pageFrost) {
+                                                    LocalFrost provides pageFrost, LocalPageOpening provides entry.opening) {
                                                     when (val page = entry.layer) {
                                                         is Layer.Page -> FichaScreen(page.title, refresh, onPlay = ::play,
                                                             onOpen = ::open,
@@ -749,10 +776,34 @@ class MainActivity : ComponentActivity(), BenchHost {
             else -> place.shelf()?.let { Layer.Grid(it) } ?: return false
         }
         // Over the page it was asked from, so Back retraces the last step; a place already open comes forward instead,
-        // what was over it closing
+        // what was over it closing. Ajustes composed ahead opens at once, unless it is to open on Aplicaciones
         val at = pages.indexOfFirst { it.layer == layer }
-        if (at >= 0) changePages(pages.take(at + 1)) else push(layer)
+        val ready = warm?.takeIf { layer == Layer.Settings && !AjustesOpening.forApps }
+        warm = null
+        when {
+            at >= 0 -> changePages(pages.take(at + 1))
+            ready != null -> {
+                ready.opening.warm = false
+                changePages(pages + ready)
+            }
+            else -> push(layer)
+        }
         return true
+    }
+
+    /**
+     * Ajustes composed ahead while the focus rests on its button (look.md 13), unless it is open already; dropped as the
+     * focus leaves it. The bench's "aheadpage" off composes it as it opens, as before 17 December 2026.
+     */
+    private suspend fun keepAjustesWarm() {
+        // Not while an Ajustes closing is still fading out: going, it forgets what Ajustes read as it opened (the apps'
+        // banners), which the one composed ahead has just read
+        snapshotFlow {
+            AjustesOpening.near && Tuning.on("aheadpage") && pages.none { it.layer == Layer.Settings } &&
+                leaving.none { it.layer == Layer.Settings }
+        }.collect { wanted ->
+            warm = if (wanted) warm ?: entry(Layer.Settings).also { it.opening.warm = true } else null
+        }
     }
 
     /** A page as the stack holds it: its own [id] (the same title may open twice), how much of it shows, its focus. */
@@ -764,6 +815,8 @@ class MainActivity : ComponentActivity(), BenchHost {
         /** The focus is somewhere in it. */
         var focused by mutableStateOf(false)
         val focus = FocusRequester()
+        /** Ajustes composes itself ahead and comes in once whole (PageOpening); the other pages as they are composed. */
+        val opening = PageOpening(ahead = layer == Layer.Settings)
     }
 
     private fun entry(layer: Layer) = Entry(++entries, layer)
@@ -819,6 +872,10 @@ class MainActivity : ComponentActivity(), BenchHost {
                 entry.shown.animateTo(0f, Motion.fade(Motion.PAGE_OUT_MS))
                 leaving = leaving - entry
             } else {
+                // A page composed ahead comes in once opened and whole (PageOpening): Ajustes at once where it was whole
+                // before OK, else a moment after it, and never later than WHOLE_WAIT_MS
+                snapshotFlow { entry.opening.warm }.first { !it }
+                withTimeoutOrNull(WHOLE_WAIT_MS) { snapshotFlow { entry.opening.whole }.first { it } }
                 entry.shown.animateTo(1f, Motion.fade(Motion.PAGE_IN_MS))
                 entry.opaque = true
                 whole(entry)
@@ -931,6 +988,9 @@ class MainActivity : ComponentActivity(), BenchHost {
 
         /** The pages kept open over one another at most: each stays composed, with its pictures, while it is covered. */
         private const val MOST_PAGES = 8
+
+        /** The longest a page composed ahead keeps the screen waiting once opened, whole or not (PageHost). */
+        private const val WHOLE_WAIT_MS = 1_000L
     }
 
     override fun onDestroy() {

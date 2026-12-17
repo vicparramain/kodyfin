@@ -41,7 +41,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import com.vesper.tv.Tuning
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.key.Key
@@ -215,6 +217,9 @@ internal fun Modifier.dialogCard(show: DialogShow, wide: Boolean): Modifier = wi
         val grow = 1f - Motion.zoom(1f - Motion.SHEET_FROM) * (1f - show.shown.value)
         scaleX = grow
         scaleY = grow
+        // Growing or going, the card is a layer of its own, drawn once at its size and grown as a whole: drawn live, its
+        // words were drawn again at each frame's size, as Ajustes' sheet's were (the TV, 14 December 2026)
+        if (grow < 1f && Tuning.on("sheetlayer")) compositingStrategy = CompositingStrategy.Offscreen
     }
     .menuCard()
     .padding(horizontal = 44.dp, vertical = 36.dp)

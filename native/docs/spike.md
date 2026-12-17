@@ -5748,6 +5748,39 @@ What to see on the TV, in order:
 5. The bench (`tvahead.py` in the session's scratch, or by hand): `dumpsys gfxinfo com.vesper.tv framestats` over
    the moves, no frame of the main thread over about 30 ms. Done: 17 ms at most.
 
+## Ajustes' opening, composed and drawn ahead (17 December 2026: built, not yet seen on the TV)
+
+What was left of Ajustes (above): its opening. The TV's trace of 14 December, frame by frame on the render thread:
+- **The rise drew its words anew in every frame.** The sheet grows from .94 as it opens, and drawn live at a size that
+  changed each frame, every word on it was drawn at each frame's size: the glyph cache overflowed ("Atlas full") and 4
+  to 16 pieces of it went to the GPU again in every frame, which ran at 25 to 58 ms.
+- **Inicio was drawn whole under the page's fade,** its words included, and each of the dock's thirteen tiles went
+  through a buffer of its own in every frame Inicio drew, at rest too ("alpha caused saveLayer 76x76", 13 a frame).
+- **The opening composed the sheet with its first pane in one frame,** 97 ms of the main thread.
+
+What changed (look.md, rule 13):
+- **The sheet is a layer of its own** (`sheetlayer`): drawn once at its size, grown as a whole, and what changes on it
+  drawn again alone. A dialog's card is one too while it grows or goes.
+- **Inicio is a layer while a page comes in or goes over it** (`iniciolayer`): drawn once, laid down under the fade.
+- **The dock's tiles take their alpha as a layer kept from frame to frame** (`docklayer`), never a buffer each frame.
+- **Ajustes composed ahead** (`aheadpage`, `PageOpening`, ui/look/Ahead.kt): while the focus rests on Ajustes' button,
+  MainActivity lays Ajustes on the stack, nothing of it showing and the focus kept out, and composes it a piece at a time
+  in what each frame leaves free (its rail and foot, then its first pane, `AheadHost` both); OK opens it at once and it
+  comes in whole. It goes as the focus leaves the button. Opened another way (Panel rápido, an app's Ordenar en Ajustes),
+  or by an OK quicker than it, what is left is composed at once and it comes in whole a moment after, as before at most.
+  Where its first pane waits for what it shows (Aplicaciones' banners), the sheet comes without it, the pane once read,
+  as before.
+
+What to see on the TV, in order:
+1. Up to the top bar, Right to Ajustes' button, a moment's rest, OK: the sheet comes at once, growing evenly, its words
+   steady as it grows; the focus on the section it was left on.
+2. OK on the button straight after reaching it: the same, a moment later at most.
+3. Back: Inicio as it was, the focus on the button again.
+4. Left and Right along the top bar past Ajustes' button: nothing stops, nothing shows.
+5. A card's menu (OK held): its card grows evenly.
+6. The bench: `dumpsys gfxinfo com.vesper.tv framestats` and atrace over Ajustes' opening, each part's switch off and on
+   (`content call --method tuning`): the rise near 60 frames a second, no frame of the main thread over about 30 ms.
+
 ## Limits worth knowing
 
 - **A row's cards past the gutter.** A row starts at the screen's edge, so that the focused card's

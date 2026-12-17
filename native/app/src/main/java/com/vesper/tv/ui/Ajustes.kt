@@ -79,6 +79,7 @@ import com.vesper.tv.ui.look.HelpBar
 import com.vesper.tv.ui.look.Icons
 import com.vesper.tv.ui.look.LocalCovered
 import com.vesper.tv.ui.look.LocalLook
+import com.vesper.tv.ui.look.LocalPageOpening
 import com.vesper.tv.ui.look.LocalSettingsBar
 import com.vesper.tv.ui.look.Look
 import com.vesper.tv.ui.look.Motion
@@ -105,6 +106,7 @@ import com.vesper.tv.ui.look.manrope
 import com.vesper.tv.ui.look.railGround
 import com.vesper.tv.ui.look.rememberKeepRoom
 import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.flow.first
 import com.vesper.tv.ui.look.fadingEdges
 import com.vesper.tv.ui.look.EdgeBump
 
@@ -144,9 +146,18 @@ internal object AjustesOpening {
     private const val SECTION = "section"
     private var apps = false
 
+    /**
+     * The focus rests on a button that opens Ajustes (the top bar's): MainActivity composes it ahead, a piece at a time, so OK
+     * opens it at once (look.md 13).
+     */
+    var near by mutableStateOf(false)
+
     fun onApps() {
         apps = true
     }
+
+    /** Whether the next opening is to be on Aplicaciones ([onApps]): one composed ahead would open where it was left. */
+    val forApps: Boolean get() = apps
 
     /** Whether this opening is on Aplicaciones: true once after [onApps]. */
     fun takeApps(): Boolean = apps.also { apps = false }
@@ -190,8 +201,15 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     val focusManager = LocalFocusManager.current
     val covered = LocalCovered.current
     val context = LocalContext.current
-    /** The section the rail's focus is on ([Ahead.next]) and the one the pane shows ([Ahead.shown]), read only where needed. */
-    val ahead = remember { Ahead(opening(context)) }
+    /** Opened, or composed ahead while the focus rests on its button (MainActivity), and whether it is whole yet. */
+    val pageOpening = LocalPageOpening.current
+    /**
+     * The section the rail's focus is on ([Ahead.next]) and the one the pane shows ([Ahead.shown]), read only where needed;
+     * the first pane composed ahead too, as the rail and the sheet's foot are ([page]), so not even the opening stops the TV.
+     */
+    val ahead = remember { Ahead(opening(context), composed = false) }
+    /** The sheet's rail, the pane's place and the sheet's foot, composed ahead a piece at a time: whole once [Ahead.whole]. */
+    val page = remember { Ahead(Unit, composed = false) }
     LaunchedEffect(ahead) { snapshotFlow { ahead.next }.collect { AjustesOpening.keep(context, it.name) } }
     /** A section's rows have the focus: Back, and Left at the pane's edge, go back to its section. */
     var inPanel by remember { mutableStateOf(false) }
@@ -230,15 +248,15 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
     fun enter() {
         val section = ahead.next
         if (!section.panel || !section.ready()) return
-        if (ahead.shown == section) runCatching { firsts.getValue(section).requestFocus() }
+        if (ahead.shown == section && ahead.whole) runCatching { firsts.getValue(section).requestFocus() }
         else {
             entering = section
             ahead.hurry = true
         }
     }
     LaunchedEffect(ahead) {
-        snapshotFlow { ahead.shown }.collect { now ->
-            if (entering != now) return@collect
+        snapshotFlow { ahead.shown.takeIf { ahead.whole } }.collect { now ->
+            if (now == null || entering != now) return@collect
             entering = null
             // A frame to measure and place it, then in
             repeat(2) { awaitFrame() }
@@ -271,9 +289,23 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             pane
         }
     }
-    // At first: the section's row, a frame on, once the rows can take the focus
-    LaunchedEffect(Unit) {
-        awaitFrame()
+    // Opened before it was composed whole (OK on its button at once, or another way in): what is left of it at once
+    LaunchedEffect(pageOpening) {
+        snapshotFlow { pageOpening.warm }.first { !it }
+        if (!page.whole) page.hurry = true
+        if (!ahead.whole) ahead.hurry = true
+    }
+    // Whole, it may come in (PageHost): the rail and the first pane, or the rail alone while what the pane shows is still
+    // being read (Aplicaciones' banners), its pane then coming once read, as before
+    LaunchedEffect(pageOpening) {
+        snapshotFlow { page.whole && (ahead.whole || !ahead.next.ready()) }.first { it }
+        pageOpening.whole = true
+    }
+    // Opened, the section's row takes the focus once the rail is placed and the page lets the focus in: two frames on, as
+    // one composed ahead is let in by the frame after OK
+    LaunchedEffect(pageOpening) {
+        snapshotFlow { page.whole && !pageOpening.warm }.first { it }
+        repeat(2) { awaitFrame() }
         focusBack()
     }
     // What some sections show is read from the device as Ajustes opens (Mis servicios' apps and logos, Aplicaciones'
@@ -288,6 +320,44 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
         if (subtitleLook || lookVersion == 0) return@LaunchedEffect
         awaitFrame()
         runCatching { lookRow.requestFocus() }
+    }
+    // The sheet's rail, the pane's place and the sheet's foot, made once ([page]): what changes they read from state
+    val body = remember<@Composable () -> Unit> {
+        {
+            Row(Modifier.fillMaxSize()) {
+                Rail(ahead, rows, railOpen, subtitleLook, onFocused = { section ->
+                    // A move to another section composes it a piece at a time; the focus landing where it was (Ajustes
+                    // opening, Back from the pane) leaves what was hurried hurried
+                    val moved = ahead.next != section
+                    ahead.next = section
+                    if (moved && entering != section) {
+                        entering = null
+                        ahead.hurry = false
+                    }
+                }, onEnter = ::enter)
+                Spacer(Modifier.width(1.dp).fillMaxHeight().background(SettingsSheet.divider))
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    SectionHeader(ahead)
+                    SheetLine(SettingsSheet.headerLine)
+                    // The pane as one piece (the user, 8 December 2026: «Mis servicios se sigue cargando mal, como
+                    // un trozo de pantalla hasta que está el resto»): the focused section's rows come in the same
+                    // frame as its name, once what it shows has been read and they are composed whole, and nothing
+                    // of it fades in on its own
+                    Box(Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .onFocusChanged {
+                            inPanel = it.hasFocus
+                            if (it.hasFocus) railOpen.value = false
+                        }
+                        .focusGroup()) {
+                        AheadHost(ahead, content = { section -> if (Tuning.on("pane")) panes.getValue(section) else NO_PANE },
+                            modifier = Modifier.fillMaxSize(), ready = { it.ready() })
+                    }
+                    HelpBar()
+                }
+            }
+        }
     }
     var wasCovered by remember { mutableStateOf(false) }
     LaunchedEffect(covered) {
@@ -333,10 +403,13 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
             .focusable()
         ) {
             if (Tuning.on("artunder")) ArtUnder()
-            // A sheet opening (look.md 9): it grows from Motion.SHEET_FROM as the page fades in. Aspecto de los subtítulos
-            // takes its place: the sheet goes as the page comes, and comes back as the page goes
+            // A sheet opening (look.md 9): it grows from Motion.SHEET_FROM as the page fades in, once opened and whole.
+            // Aspecto de los subtítulos takes its place: the sheet goes as the page comes, and comes back as the page goes
             val opening = remember { Animatable(0f) }
-            LaunchedEffect(Unit) { opening.animateTo(1f, Motion.fade(Motion.PAGE_IN_MS)) }
+            LaunchedEffect(pageOpening) {
+                snapshotFlow { !pageOpening.warm && pageOpening.whole }.first { it }
+                opening.animateTo(1f, Motion.fade(Motion.PAGE_IN_MS))
+            }
             val sheet = animateFloatAsState(if (subtitleLook) 0f else 1f, Motion.fade(), label = "sheet")
             // The page stays while the sheet comes back, read as it starts and ends, not every frame
             val pageStays by remember { derivedStateOf { sheet.value < 1f } }
@@ -348,6 +421,11 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                     val grow = 1f - Motion.zoom(1f - Motion.SHEET_FROM) * (1f - minOf(opening.value, sheet.value))
                     scaleX = grow
                     scaleY = grow
+                    // The sheet a layer of its own (look.md 13): what changes on it is drawn again, the rest laid down, and
+                    // as it grows it is the layer that grows. Drawn live, its words were drawn again at each frame's size,
+                    // the TV's glyph cache filling and sent to its GPU anew in every frame of the rise, which ran at 20 to
+                    // 30 frames a second (its trace, 14 December 2026). The bench's "sheetlayer" off draws it live
+                    if (Tuning.on("sheetlayer")) compositingStrategy = CompositingStrategy.Offscreen
                 }) {
                 // Glass.Panel(sheet, 22f, glassTint(false), 235): a sheet's glass, never the top bar's (dense).
                 // A layer of its own, drawn once as the sheet opens and then only laid down (look.md 13): its
@@ -361,36 +439,10 @@ fun AjustesScreen(onLook: (Look) -> Unit, onPlace: (Place) -> Boolean, onBack: (
                 if (Tuning.on("sheetglass")) {
                     Spacer(Modifier.matchParentSize().then(layer).glass(SettingsSheet.RADIUS.dp, whole = still))
                 }
-                Row(Modifier.matchParentSize()) {
-                    Rail(ahead, rows, railOpen, subtitleLook, onFocused = { section ->
-                        ahead.next = section
-                        if (entering != section) {
-                            entering = null
-                            ahead.hurry = false
-                        }
-                    }, onEnter = ::enter)
-                    Spacer(Modifier.width(1.dp).fillMaxHeight().background(SettingsSheet.divider))
-                    Column(Modifier.weight(1f).fillMaxHeight()) {
-                        SectionHeader(ahead)
-                        SheetLine(SettingsSheet.headerLine)
-                        // The pane as one piece (the user, 8 December 2026: «Mis servicios se sigue cargando mal, como
-                        // un trozo de pantalla hasta que está el resto»): the focused section's rows come in the same
-                        // frame as its name, once what it shows has been read and they are composed whole, and nothing
-                        // of it fades in on its own
-                        Box(Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .onFocusChanged {
-                                inPanel = it.hasFocus
-                                if (it.hasFocus) railOpen.value = false
-                            }
-                            .focusGroup()) {
-                            AheadHost(ahead, content = { section -> if (Tuning.on("pane")) panes.getValue(section) else NO_PANE },
-                                modifier = Modifier.fillMaxSize(), ready = { it.ready() })
-                        }
-                        HelpBar()
-                    }
-                }
+                // Its rail, the pane's place and its foot composed ahead a piece at a time, as the panes are: composed in
+                // the frame Ajustes opened in, with its first pane, they stopped the TV for 97 ms (14 December 2026).
+                // Made once: what changes, it reads from state
+                AheadHost(page, content = { _ -> body }, modifier = Modifier.matchParentSize())
             }
             if (subtitleLook || pageStays) SubtitleLookPage(shown = { 1f - sheet.value }, open = subtitleLook, onClose = {
                 subtitleLook = false

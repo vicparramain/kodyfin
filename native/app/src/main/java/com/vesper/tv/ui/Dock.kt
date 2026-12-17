@@ -24,6 +24,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -260,6 +261,12 @@ private object DockIcons {
 internal fun TopButtons(modifier: Modifier, requesters: List<FocusRequester>, canFocus: Boolean, onPlace: (Place) -> Unit,
                         onFocused: (Int) -> Unit, onLeft: () -> Boolean, onDown: () -> Boolean) {
     val places = listOf(Place.SEARCH, Place.MY_LIST, Place.SETTINGS)
+    // Ajustes is composed ahead while the focus rests on its button (AjustesOpening.near), until it leaves it or the
+    // button goes with its screen
+    val gear = remember { booleanArrayOf(false) }
+    DisposableEffect(Unit) {
+        onDispose { if (gear[0]) AjustesOpening.near = false }
+    }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(Home.BAR_GAP.dp)) {
         places.forEachIndexed { index, place ->
             TopButton(place.icon, stringResource(place.label), onClick = { onPlace(place) },
@@ -276,7 +283,13 @@ internal fun TopButtons(modifier: Modifier, requesters: List<FocusRequester>, ca
                         }
                     }
                     .nudge(first = false, last = index == places.lastIndex),
-                onFocused = { if (it) onFocused(index) })
+                onFocused = {
+                    if (place == Place.SETTINGS) {
+                        gear[0] = it
+                        AjustesOpening.near = it
+                    }
+                    if (it) onFocused(index)
+                })
         }
     }
 }
